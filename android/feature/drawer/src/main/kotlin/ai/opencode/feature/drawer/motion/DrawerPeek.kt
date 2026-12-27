@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.time.Instant
 import java.time.ZoneId
-import java.time.ZonedDateTime
 import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
@@ -46,7 +45,24 @@ object DrawerTimestamp {
     ) {
         private val today = now.atZone(zone).truncatedTo(ChronoUnit.DAYS)
         private val todayDate = today.toLocalDate()
+        private val yesterday = today.minusDays(1)
+        private val weekCutoff = today.minusDays(6)
         private val tag = locale.toLanguageTag()
+
+        private val time by lazy(LazyThreadSafetyMode.NONE) {
+            if (hour24 == null) {
+                DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+            } else {
+                val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, if (hour24) "Hm" else "hm")
+                DateTimeFormatter.ofPattern(pattern, locale)
+            }
+        }
+        private val numeric by lazy(LazyThreadSafetyMode.NONE) {
+            val pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(FormatStyle.SHORT, null, IsoChronology.INSTANCE, locale)
+            // Java.time's short style uses a two-digit year in some locales.
+            DateTimeFormatter.ofPattern(pattern.replace(Regex("y+"), "y"), locale)
+        }
+        private val weekday by lazy(LazyThreadSafetyMode.NONE) { DateTimeFormatter.ofPattern("EEEE", locale) }
 
         fun text(date: Instant): String {
             val zoned = date.atZone(zone)
@@ -54,27 +70,17 @@ object DrawerTimestamp {
             // One entry per minute, day bucket, locale and zone.
             val key = "${date.epochSecond / 60}|$days|$tag|${zone.id}|$hour24"
             cache[key]?.let { return it }
-            val formatted = uncachedText(zoned, today, days, locale, hour24)
+            val formatted = when {
+                days == 0 && !zoned.isBefore(today) -> zoned.format(time)
+                !zoned.isBefore(today) -> zoned.format(numeric)
+                !zoned.isBefore(yesterday) -> localized(R.string.drawer_date_yesterday)
+                !zoned.isBefore(weekCutoff) -> zoned.format(weekday)
+                else -> zoned.format(numeric)
+            }
             if (cache.size > 2_000) cache.clear()
             cache[key] = formatted
             return formatted
         }
-    }
-
-    private fun uncachedText(date: ZonedDateTime, today: ZonedDateTime, days: Int, locale: Locale, hour24: Boolean?): String {
-        val time = if (hour24 == null) {
-            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
-        } else {
-            DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, if (hour24) "Hm" else "hm"), locale)
-        }
-        // Java.time's short style has two digits.
-        val numericPattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(FormatStyle.SHORT, null, IsoChronology.INSTANCE, locale)
-        val numeric = DateTimeFormatter.ofPattern(numericPattern.replace(Regex("y+"), "y"), locale)
-        if (days == 0 && !date.isBefore(today)) return date.format(time)
-        if (!date.isBefore(today)) return date.format(numeric)
-        if (!date.isBefore(today.minusDays(1))) return localized(R.string.drawer_date_yesterday)
-        if (!date.isBefore(today.minusDays(6))) return date.format(DateTimeFormatter.ofPattern("EEEE", locale))
-        return date.format(numeric)
     }
 }
 
