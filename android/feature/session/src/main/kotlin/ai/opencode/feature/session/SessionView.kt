@@ -813,20 +813,25 @@ private fun SessionComposerDismissArea(store: StoreOf<State, Action>, host: Sess
 
 /**
  * The room the request panel's cap is made from (iOS `requestPanelInputs.room`): the screen's
- * height between the top safe area and the keyboard (or the bottom safe area). Its own
- * composable, so the keyboard's frames recompose only it.
+ * height between the top safe area and the keyboard (or the bottom safe area).
+ * The request panel reads the insets when it needs them.
  */
 @Composable
 private fun RequestPanelRoomProbe(host: SessionComposerHost, modifier: Modifier) {
     val density = LocalDensity.current
     var height by remember { mutableIntStateOf(0) }
     // A Catch Up card's own edges, not the window's ([inContainer]).
-    val top = WindowInsets.statusBarsIgnoringVisibility.inContainer().getTop(density)
-    val bottom = maxOf(WindowInsets.ime.inContainer().getBottom(density), WindowInsets.bottomSafeArea.inContainer().getBottom(density))
+    val statusBars = WindowInsets.statusBarsIgnoringVisibility.inContainer()
+    val keyboard = WindowInsets.ime.inContainer()
+    val safeArea = WindowInsets.bottomSafeArea.inContainer()
     Box(modifier.onSizeChanged { height = it.height })
-    SideEffect {
-        val room = with(density) { (height - top - bottom).coerceAtLeast(0).toDp().value }
-        if (host.availableHeight != room) host.availableHeight = room
+    DisposableEffect(host, density, statusBars, keyboard, safeArea) {
+        host.requestPanelRoom = {
+            val top = statusBars.getTop(density)
+            val bottom = maxOf(keyboard.getBottom(density), safeArea.getBottom(density))
+            with(density) { (height - top - bottom).coerceAtLeast(0).toDp().value }
+        }
+        onDispose { host.requestPanelRoom = null }
     }
 }
 

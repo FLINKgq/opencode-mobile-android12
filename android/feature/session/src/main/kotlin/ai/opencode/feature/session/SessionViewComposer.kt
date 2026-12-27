@@ -291,7 +291,7 @@ class SessionComposerHost {
      * The screen's height between the top safe area and the keyboard (or the bottom safe area),
      * and the header's height, both dp: the request panel's cap (iOS `requestPanelInputs.room`, `headerHeight`).
      */
-    var availableHeight by mutableFloatStateOf(0f)
+    var requestPanelRoom: (() -> Float)? by mutableStateOf(null)
     var headerHeight by mutableFloatStateOf(0f)
 
     /** The message field has the keyboard (iOS `messageFieldFocused`); the field follows it. */
@@ -1562,7 +1562,7 @@ private val SessionComposerEnv.lingersRequestPanel: Boolean
  * the composer's chrome outside the panel.
  */
 private fun SessionComposerEnv.requestPanelCap(): Float? {
-    return RequestPanelFit.panelCap(room = host.availableHeight, header = host.headerHeight, chrome = view.requestChromeHeight)
+    return RequestPanelFit.panelCap(room = host.requestPanelRoom?.invoke() ?: 0f, header = host.headerHeight, chrome = view.requestChromeHeight)
 }
 
 /**
