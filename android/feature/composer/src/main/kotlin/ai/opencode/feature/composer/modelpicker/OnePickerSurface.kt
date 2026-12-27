@@ -60,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
@@ -162,7 +163,7 @@ fun OnePickerGlassBackdrop(controller: OnePickerController, modifier: Modifier =
 
 /**
  * The panel's rows, grabber and search over the backdrop, plus the clear tap-catcher that closes
- * it. [liveComposer] is the composer's frame in this space (`Rect.Zero` when it isn't on screen).
+ * it. [liveComposer] reads the composer's frame in this space (`Rect.Zero` when it isn't on screen).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -170,7 +171,7 @@ fun OnePickerSurface(
     state: ModelPickerState,
     controller: OnePickerController,
     ceiling: Double,
-    liveComposer: Rect,
+    liveComposer: () -> Rect,
     onEvent: (ModelPickerEvent) -> Unit,
     onHideKeyboard: () -> Unit,
     onDismiss: () -> Unit,
@@ -184,7 +185,7 @@ fun OnePickerSurface(
     // (its animation target), in the window's dp, as the controller reads them.
     val windowSize = windowInfo.containerSize
     val liveComposerNow by rememberUpdatedState(liveComposer)
-    val keyboardNow by rememberUpdatedState(WindowInsets.ime.getBottom(density))
+    val ime = WindowInsets.ime
     val keyboardTarget = WindowInsets.imeAnimationTarget.getBottom(density)
     val keyboardRect = { bottom: Int ->
         if (bottom <= 0) null else Rect(
@@ -192,15 +193,16 @@ fun OnePickerSurface(
             windowSize.width / density.density, windowSize.height / density.density,
         )
     }
+    val currentKeyboardFrame by rememberUpdatedState { keyboardRect(ime.getBottom(density)) }
     DisposableEffect(controller) {
-        controller.composerRectSource = { liveComposerNow.takeIf { it.width > 0f } }
-        controller.keyboardFrameSource = { keyboardRect(keyboardNow) }
+        controller.composerRectSource = { liveComposerNow().takeIf { it.width > 0f } }
+        controller.keyboardFrameSource = { currentKeyboardFrame() }
         onDispose {
             controller.composerRectSource = null
             controller.keyboardFrameSource = null
         }
     }
-    LaunchedEffect(controller, keyboardTarget) { controller.handleKeyboardFrameChange(keyboardRect(keyboardTarget)) }
+    LaunchedEffect(controller, keyboardTarget, windowSize, density) { controller.handleKeyboardFrameChange(keyboardRect(keyboardTarget)) }
     BoxWithConstraints(
         modifier
             .fillMaxSize()
@@ -220,11 +222,13 @@ fun OnePickerSurface(
         val viewport = Rect(0f, 0f, maxWidth.value, max(0f, maxHeight.value - navigationBottom))
         LaunchedEffect(viewport, ceiling) {
             controller.latestViewportInSpace = viewport
-            controller.syncViewport(viewport, ceiling, liveComposer)
+            controller.syncViewport(viewport, ceiling, liveComposerNow())
         }
-        LaunchedEffect(liveComposer) {
-            if (!controller.searchFocused && liveComposer.width > 0f && liveComposer.bottom > controller.latestViewportInSpace.bottom - 140f) {
-                controller.restingBottomComposer = liveComposer
+        LaunchedEffect(controller) {
+            snapshotFlow { liveComposerNow() }.collect { frame ->
+                if (!controller.searchFocused && frame.width > 0f && frame.bottom > controller.latestViewportInSpace.bottom - 140f) {
+                    controller.restingBottomComposer = frame
+                }
             }
         }
         OnePickerCatalogPrewarm(state, controller)

@@ -435,7 +435,7 @@ internal fun SessionModelPickerOverlays(
         state = state,
         controller = panels.onePicker,
         ceiling = onePickerCeiling,
-        liveComposer = panels.composerInSpace(),
+        liveComposer = remember(panels) { panels::composerInSpace },
         onEvent = { event -> modelPickerAction(event)?.let(store::send) },
         onHideKeyboard = host::dismissComposerKeyboard,
         onDismiss = panels::closeOnePicker,
