@@ -691,11 +691,17 @@ fun ComposerTextInput(
     // Moving the caret off the end is reading or editing earlier text.
     LaunchedEffect(state) {
         snapshotFlow { state.selection }.collect { selection ->
-            controller.noteSelectionChange(state.text.toString(), selection)
-            if (!hasFocus) return@collect
-            val current = state.text.toString()
-            currentBridge?.selectionDidChange(current, selection, state.composition, controller.externalText ?: current)
-            if (selection != TextRange(current.length)) controller.pinsToEnd = false
+            val focused = hasFocus
+            val tapPending = controller.lastTap != null
+            if (!focused && !tapPending) return@collect
+            val text = state.text
+            val bridge = if (focused) currentBridge else null
+            if (tapPending || bridge != null) {
+                val current = text.toString()
+                controller.noteSelectionChange(current, selection)
+                bridge?.selectionDidChange(current, selection, state.composition, controller.externalText ?: current)
+            }
+            if (focused && selection != TextRange(text.length)) controller.pinsToEnd = false
         }
     }
 
