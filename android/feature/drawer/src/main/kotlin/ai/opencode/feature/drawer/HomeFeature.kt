@@ -294,13 +294,15 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
              * do, and a subagent's session never does: it reaches the reader from its parent, which
              * a pending request inside it already lights (`attentionSessionIDs` holds family roots).
              */
-            fun needsCatchUp(session: OpenCodeSession): Boolean {
-                if (session.parentID != null || session.isArchived || isMuted(session.id)) return false
-                return when (indicator(session)) {
-                    Indicator.attention, Indicator.unread -> true
-                    Indicator.running, Indicator.none -> false
+            fun catchUpIndicator(session: OpenCodeSession): Indicator {
+                if (!showsActivity || session.parentID != null || session.isArchived || isMuted(session.id)) return Indicator.none
+                return when (val indicator = indicator(session)) {
+                    Indicator.attention, Indicator.unread -> indicator
+                    Indicator.running, Indicator.none -> Indicator.none
                 }
             }
+
+            fun needsCatchUp(session: OpenCodeSession): Boolean = catchUpIndicator(session) != Indicator.none
         }
 
         /** The server read and unread state a drawer read replaced. */

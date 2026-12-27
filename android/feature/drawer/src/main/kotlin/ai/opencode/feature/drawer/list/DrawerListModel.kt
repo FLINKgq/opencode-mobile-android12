@@ -227,12 +227,22 @@ data class DrawerListModel(
                 serverNote = state.serverSwitchNote
             }
             val status = state.statusSnapshot()
-            val catchUpSessions = state.sessions.filter { status.needsCatchUp(it) }
-            val catchUpCount = catchUpSessions.size
+            var catchUpCount = 0
+            var canMarkAllRead = false
+            for (session in state.sessions) {
+                when (status.catchUpIndicator(session)) {
+                    Indicator.attention -> catchUpCount++
+                    Indicator.unread -> {
+                        catchUpCount++
+                        canMarkAllRead = true
+                    }
+                    Indicator.running, Indicator.none -> Unit
+                }
+            }
             val shortcuts = DrawerListShortcuts(
                 catchUpCount = catchUpCount,
                 catchUpFinish = if (state.catchUpState.justFinished && catchUpCount == 0) state.catchUpState.finishes else null,
-                canMarkAllRead = catchUpSessions.any { status.indicator(it) == Indicator.unread },
+                canMarkAllRead = canMarkAllRead,
                 showsWhatsNew = state.showsWhatsNewButton,
             )
             val archivedCount = if (state.search.isEmpty()) state.inboxSidebarStatus.archived.size else 0
