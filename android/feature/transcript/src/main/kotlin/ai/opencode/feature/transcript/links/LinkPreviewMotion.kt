@@ -7,7 +7,6 @@ import ai.opencode.feature.media.LinkPreview
 import ai.opencode.feature.media.LinkPreviewStore
 import ai.opencode.feature.transcript.TranscriptEntry
 import ai.opencode.feature.transcript.list.MessageRow
-import ai.opencode.feature.transcript.list.TranscriptItemID
 import ai.opencode.feature.transcript.list.TranscriptListSnapshot
 import ai.opencode.feature.transcript.markdown.OpenCodeMarkdownBlock
 import androidx.compose.foundation.layout.Box
@@ -110,13 +109,12 @@ class LinkPreviewArrivals(private val store: LinkPreviewStore) {
         val previouslyRunning = wasRunning
         wasRunning = isRunning
         if (previous == null || !hasLaidOutContent || !previouslyRunning) return
-        val old = previous.items.mapTo(HashSet()) { it.key }
-        for (item in snapshot.items) {
-            if (item.key in old || item !is TranscriptItemID.Message) continue
-            val entry = (snapshot.rows[item.stableID] as? MessageRow.Entry)?.entry as? TranscriptEntry.ReplyEnd ?: continue
+        for ((stableID, row) in snapshot.rows) {
+            val entry = (row as? MessageRow.Entry)?.entry as? TranscriptEntry.ReplyEnd ?: continue
+            if (stableID in previous.rows) continue
             val blocks = entry.texts.flatMap { OpenCodeMarkdownBlock.blocks(it) }.linkTextBlocks()
             if (store.targets(blocks, entry.id).isEmpty()) continue
-            store.presentation(item.stableID) { LinkPreviewRowPresentation() }.arrives = true
+            store.presentation(stableID) { LinkPreviewRowPresentation() }.arrives = true
         }
     }
 }

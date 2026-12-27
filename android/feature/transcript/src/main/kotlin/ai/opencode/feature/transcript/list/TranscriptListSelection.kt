@@ -38,17 +38,14 @@ internal class TranscriptListSelection(
     var density: Density = Density(1f)
     var linkStyle: InlineLinkStyle = InlineLinkStyle.Address
 
-    /** The header's height and the composer's (with the keyboard), in px. */
-    var topPadding = 0f
-    var bottomPadding = 0f
-
     private val markdown = dependency(MarkdownStreamClient)
     private var autoscroll: Job? = null
 
-    override val visibleTop: Float get() = topPadding
+    // The reversed transcript measures the header after the rows, and the composer before them.
+    override val visibleTop: Float get() = state.layoutInfo.afterContentPadding.toFloat()
 
     override val visibleBottom: Float
-        get() = state.layoutInfo.viewportSize.height - bottomPadding
+        get() = state.layoutInfo.let { (it.viewportSize.height - it.beforeContentPadding).toFloat() }
 
     override val isCoasting: Boolean get() = scroller.isCoasting
 
@@ -134,13 +131,13 @@ internal class TranscriptListSelection(
         val info = state.layoutInfo
         val room = ROOM * density.density
         // Reversed list: an item's offset counts up from the composer's edge.
-        val contentBottom = info.viewportSize.height - bottomPadding
+        val contentBottom = info.viewportSize.height - info.beforeContentPadding
         var lower = Float.NEGATIVE_INFINITY
         var upper = Float.POSITIVE_INFINITY
         for (item in info.visibleItemsInfo) {
             val itemBottom = contentBottom - item.offset
             val itemTop = itemBottom - item.size
-            if (item.key == firstKey) lower = minOf(0f, itemTop - topPadding - room)
+            if (item.key == firstKey) lower = minOf(0f, itemTop - info.afterContentPadding - room)
             if (item.key == lastKey) upper = maxOf(0f, itemBottom - contentBottom + room)
         }
         return lower..upper

@@ -133,6 +133,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
@@ -305,36 +306,39 @@ private fun TranscriptListContent(
     val agentReveal = remember { TranscriptAgentMessageReveal() }
     val seenKeys = remember { HashSet<Any>() }
     val arrivingKeys = remember { HashSet<Any>() }
-    val firstBuild = seenKeys.isEmpty()
-    val newKeys = ArrayList<Any>()
-    var showsWorking = false
-    for (item in items) {
-        if (item == TranscriptItemID.Working) showsWorking = true
-        if (item == TranscriptItemID.NewDivider) continue
-        if (seenKeys.add(item.key)) newKeys.add(item.key)
-    }
-    // Rows replacing the Working line appear at full height, or the list dips as it leaves.
     val previousBuild = remember { PreviousBuild() }
-    val workingLeft = previousBuild.showedWorking && !showsWorking
-    previousBuild.showedWorking = showsWorking
-    // A queued message being sent keeps its key and moves up, so no new key arrives.
-    val endKey = items.firstOrNull()?.key
-    val endRowMoved = endKey != previousBuild.endKey
-    previousBuild.endKey = endKey
-    // Rows under an undecided New mark appear at full height, so the decision measures them.
-    val marksArrivals = mark != null && newDivider.decidedGeneration != mark.generation
-    if (!firstBuild && (newKeys.isNotEmpty() || endRowMoved) && scroller.isFollowing) {
-        listState.requestScrollToItem(0)
-        val animates = newKeys.size <= MAX_ARRIVING_ROWS && !marksArrivals && !workingLeft && !reduceMotion
-        if (animates) arrivingKeys.addAll(newKeys)
+    // Focus, overlays and other UI state can recompose with exactly the same rows.
+    if (previousBuild.items !== snapshot.items) {
+        previousBuild.items = snapshot.items
+        val firstBuild = seenKeys.isEmpty()
+        val newItems = ArrayList<TranscriptItemID>()
+        var showsWorking = false
         for (item in items) {
-            if (item.key !in newKeys || item !is TranscriptItemID.Message) continue
-            val message = when (val row = snapshot.rows[item.stableID]) {
-                is MessageRow.Entry -> TranscriptUserMessage.from(row.entry)
-                is MessageRow.Queued -> TranscriptUserMessage.from(row.input)
-                null -> null
+            if (item == TranscriptItemID.Working) showsWorking = true
+            if (item != TranscriptItemID.NewDivider && seenKeys.add(item.key)) newItems.add(item)
+        }
+        // Rows replacing the Working line appear at full height, or the list dips as it leaves.
+        val workingLeft = previousBuild.showedWorking && !showsWorking
+        previousBuild.showedWorking = showsWorking
+        // A queued message being sent keeps its key and moves up, so no new key arrives.
+        val endKey = items.firstOrNull()?.key
+        val endRowMoved = endKey != previousBuild.endKey
+        previousBuild.endKey = endKey
+        // Rows under an undecided New mark appear at full height, so the decision measures them.
+        val marksArrivals = mark != null && newDivider.decidedGeneration != mark.generation
+        if (!firstBuild && (newItems.isNotEmpty() || endRowMoved) && scroller.isFollowing) {
+            listState.requestScrollToItem(0)
+            val animates = newItems.size <= MAX_ARRIVING_ROWS && !marksArrivals && !workingLeft && !reduceMotion
+            for (item in newItems) {
+                if (animates) arrivingKeys.add(item.key)
+                if (item !is TranscriptItemID.Message) continue
+                val message = when (val row = snapshot.rows[item.stableID]) {
+                    is MessageRow.Entry -> TranscriptUserMessage.from(row.entry)
+                    is MessageRow.Queued -> TranscriptUserMessage.from(row.input)
+                    null -> null
+                }
+                if (message != null && message.isFromAgent) agentReveal.arrive(message.id)
             }
-            if (message != null && message.isFromAgent) agentReveal.arrive(message.id)
         }
     }
 
@@ -431,8 +435,6 @@ private fun TranscriptListContent(
     listSelection.style = MarkdownStyle(layoutTuning, OpenCodeTheme.colors)
     listSelection.density = density
     listSelection.linkStyle = LocalInlineLinkStyle.current
-    listSelection.topPadding = with(density) { contentPadding.calculateTopPadding().toPx() }
-    listSelection.bottomPadding = with(density) { contentPadding.calculateBottomPadding().toPx() }
     replySelection.density = density.density
     DisposableEffect(listSelection) {
         replySelection.host = listSelection
@@ -489,20 +491,29 @@ private fun TranscriptListContent(
     }
     var hasLaidOutContent by remember { mutableStateOf(false) }
     LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo }.collect { info ->
-            val c = currentConfiguration
-            val laidOut = info.visibleItemsInfo.any { it.contentType == ROW_MESSAGE || it.key == TranscriptItemID.Empty.key }
-            if (laidOut && !hasLaidOutContent) {
-                hasLaidOutContent = true
-                PerfTimeline.rowsShown(c.sessionID, perfRows)
-                currentSend(TranscriptAction.FirstContentFrameRendered)
+        val layouts = snapshotFlow { listState.layoutInfo }
+        val firstLayout = layouts.first { info ->
+            info.visibleItemsInfo.any { it.contentType == ROW_MESSAGE || it.key == TranscriptItemID.Empty.key }
+        }
+        val first = currentConfiguration
+        hasLaidOutContent = true
+        PerfTimeline.rowsShown(first.sessionID, perfRows)
+        currentSend(TranscriptAction.FirstContentFrameRendered)
+        if (perfRows != null) {
+            PerfTimeline.snapshotRendered(first.sessionID, first.snapshotRevision, perfRows)
+            layouts.dropWhile { it === firstLayout }.collect {
+                val current = currentConfiguration
+                PerfTimeline.snapshotRendered(current.sessionID, current.snapshotRevision, perfRows)
             }
-            if (hasLaidOutContent) PerfTimeline.snapshotRendered(c.sessionID, c.snapshotRevision, perfRows)
         }
     }
 
     LaunchedEffect(listState) {
-        snapshotFlow { Triple(listState.layoutInfo, listState.isScrollInProgress, replySelection.isSelected) }.collect { (info) ->
+        snapshotFlow {
+            if (currentConfiguration.newMessages == null) null
+            else Triple(listState.layoutInfo, listState.isScrollInProgress, replySelection.isSelected)
+        }.collect { layout ->
+            val (info) = layout ?: return@collect
             val current = currentConfiguration.newMessages ?: return@collect
             if (!currentResumed || !hasLaidOutContent) return@collect
             if (newDivider.decidedGeneration != current.generation) {
@@ -600,12 +611,7 @@ private fun TranscriptListContent(
         onDispose { linkPreviews.onArrival = null }
     }
     remember(linkPreviews) { LinkPreviewArrivals(linkPreviews) }.update(snapshot, configuration.isRunning, hasLaidOutContent)
-    val imageViewport = remember { TranscriptImageViewport() }
-    SideEffect {
-        // Not read while composing, so a composer resize doesn't recompose the list.
-        imageViewport.topInset = with(density) { contentPadding.calculateTopPadding().toPx() }
-        imageViewport.bottomInset = with(density) { contentPadding.calculateBottomPadding().toPx() }
-    }
+    val imageViewport = remember(listState) { TranscriptImageViewport(listState) }
     imageViewport.isSettling = !hasLaidOutContent
     imageViewport.isVisible = resumed
     val imageVisibility = remember { dependency(AgentImageVisibility) }
@@ -614,8 +620,7 @@ private fun TranscriptListContent(
         onDispose { imageVisibility.unregister(imageViewport) }
     }
     LaunchedEffect(imageViewport) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.size to listState.firstVisibleItemScrollOffset }
-            .collect { imageVisibility.setNeedsUpdate() }
+        snapshotFlow { listState.layoutInfo }.collect { imageVisibility.setNeedsUpdate() }
     }
 
     val gutter = layoutTuning.contentGutter.dp
@@ -867,6 +872,7 @@ private const val ARRIVAL_FADE_SECONDS = 0.2
 private const val MAX_ARRIVING_ROWS = 3
 
 private class PreviousBuild {
+    var items: List<TranscriptItemID>? = null
     var showedWorking = false
     var endKey: Any? = null
 }
@@ -958,17 +964,19 @@ internal fun WorkingLineFallback(modifier: Modifier = Modifier) {
  * session opens, then the list's bounds between the header and the composer. A covered or
  * backgrounded list holds no previews.
  */
-private class TranscriptImageViewport : AgentImageViewport {
+private class TranscriptImageViewport(private val listState: LazyListState) : AgentImageViewport {
     var bounds: Rect = Rect.Zero
-    var topInset = 0f
-    var bottomInset = 0f
     var isSettling = true
     var isVisible = true
 
     override val imageViewportVisibleRect: Rect
         get() {
             if (isSettling) return Rect.Zero
-            return Rect(bounds.left, bounds.top + topInset, bounds.right, (bounds.bottom - bottomInset).coerceAtLeast(bounds.top + topInset))
+            val layout = listState.layoutInfo
+            // This list is reversed: after-content padding is at the top.
+            val top = bounds.top + layout.afterContentPadding
+            val bottom = (bounds.bottom - layout.beforeContentPadding).coerceAtLeast(top)
+            return Rect(bounds.left, top, bounds.right, bottom)
         }
 
     override val imageViewportIsSettling: Boolean get() = isSettling
