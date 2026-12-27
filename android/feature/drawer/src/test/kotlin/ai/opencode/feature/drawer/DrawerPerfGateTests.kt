@@ -10,6 +10,7 @@ import ai.opencode.feature.drawer.list.DrawerListInputs
 import ai.opencode.feature.drawer.list.DrawerListItem
 import ai.opencode.feature.drawer.list.DrawerListModel
 import ai.opencode.feature.drawer.list.DrawerListModelHolder
+import ai.opencode.feature.drawer.list.DrawerListSource
 import ai.opencode.feature.drawer.list.DrawerListSection
 import ai.opencode.feature.drawer.list.DrawerOtherServer
 import ai.opencode.feature.drawer.list.DrawerSessionListOptions
@@ -56,6 +57,24 @@ class DrawerPerfGateTests {
         project = { session, listed -> if (sessionList == null) null else OpenCodeProject.resolved(session, listed) },
     )
 
+    private fun DrawerListModelHolder.show(
+        state: HomeFeature.State,
+        isHidden: Boolean,
+        now: Instant = Instant.ofEpochSecond(100),
+    ) = model(
+        isHidden = isHidden,
+        readState = { state },
+        source = {
+            DrawerListSource(
+                DrawerListInputs(selectedSessionID = null, reducedMotion = false, increasedContrast = false),
+                liftedID = null,
+                now = now,
+                hour24 = false,
+                zone = java.time.ZoneOffset.UTC,
+            )
+        },
+    ) { current, source -> build(current, now = source.now) }
+
     // Drawer list
 
     /**
@@ -65,16 +84,16 @@ class DrawerPerfGateTests {
     @Test fun hiddenDrawerBuildsNothingUntilItShows() {
         var state = home((0 until 20).map { session("s$it", updated = it.toLong()) })
         val holder = DrawerListModelHolder()
-        holder.model(isHidden = false) { build(state) }
+        holder.show(state, isHidden = false)
         assertEquals("The visible drawer builds its rows", 1, holder.builds)
 
         for (index in 0 until 10) {
             state = state.copy(mutedSessionKeys = state.mutedSessionKeys + "${server.persistenceID}|s$index")
-            holder.model(isHidden = true) { build(state) }
+            holder.show(state, isHidden = true)
         }
         assertEquals("Ten status changes on a shut drawer build nothing", 1, holder.builds)
 
-        val model = holder.model(isHidden = false) { build(state) }
+        val model = holder.show(state, isHidden = false)
         assertEquals("Showing the drawer builds once, for all ten", 2, holder.builds)
         assertTrue("Recents' twenty rows", (model.sections[DrawerListSection.recents]?.size ?: 0) >= 20)
         assertTrue("What changed while hidden lands in place", holder.isRevealing)
@@ -84,12 +103,20 @@ class DrawerPerfGateTests {
     @Test fun shutDrawerPrewarmsItsRowsOnce() {
         val state = home((0 until 8).map { session("s$it", updated = it.toLong()) })
         val holder = DrawerListModelHolder()
-        val model = holder.model(isHidden = true) { build(state) }
+        val model = holder.show(state, isHidden = true)
         assertEquals("Built once, still hidden", 1, holder.builds)
-        holder.model(isHidden = true) { build(state) }
+        holder.show(state, isHidden = true)
         assertEquals(1, holder.builds)
         assertTrue((model.sections[DrawerListSection.recents]?.size ?: 0) >= 8)
         assertFalse("Not a reveal yet", holder.isRevealing)
+        val opened = holder.show(state, isHidden = false)
+        assertTrue("The first open keeps the prewarmed model", model === opened)
+        holder.show(state, isHidden = true)
+        assertTrue("Reopening on the same day keeps the model", opened === holder.show(state, isHidden = false))
+        assertEquals(1, holder.builds)
+        holder.show(state, isHidden = true)
+        holder.show(state, isHidden = false, now = Instant.ofEpochSecond(86_500))
+        assertEquals("The next day's time labels are rebuilt", 2, holder.builds)
     }
 
     /**
@@ -102,13 +129,13 @@ class DrawerPerfGateTests {
             val keys = (0 until 6).map { "${server.persistenceID}|s$it" }.toSet()
             if (case == "whileHidden") state = state.copy(mutedSessionKeys = keys)
             val holder = DrawerListModelHolder()
-            var model = holder.model(isHidden = case != "visible") { build(state) }
+            var model = holder.show(state, isHidden = case != "visible")
             if (case != "visible") {
                 if (case == "whileHidden") {
                     state = state.copy(mutedSessionKeys = emptySet())
-                    holder.model(isHidden = true) { build(state) }
+                    holder.show(state, isHidden = true)
                 }
-                model = holder.model(isHidden = false) { build(state) }
+                model = holder.show(state, isHidden = false)
             }
             val top = model.sections[DrawerListSection.top].orEmpty()
             assertTrue("Catch Up above the sections ($case)", top.contains(DrawerListItem.CatchUp))

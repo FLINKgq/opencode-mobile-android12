@@ -6,6 +6,7 @@ import ai.opencode.core.motion.SpringSolver
 import ai.opencode.core.motion.motionFrameLoop
 import ai.opencode.core.motion.rememberFrameDurationSeconds
 import ai.opencode.core.store.StoreOf
+import ai.opencode.core.ui.appFormattingLocale
 import ai.opencode.core.ui.rememberAccessibilityFocusRequest
 import ai.opencode.feature.drawer.DrawerListFooter
 import ai.opencode.feature.drawer.HomeFeature
@@ -67,7 +68,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import java.lang.ref.WeakReference
 import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -107,10 +111,22 @@ internal class DrawerListReveal(private val timeReveal: DrawerTimeReveal) : Draw
     override val progress: Float get() = if (isLive) timeReveal.progress else heldProgress
 }
 
-/**
- * The last model built, so unchanged rows keep their instances; and the gate that keeps a hidden
- * drawer from building.
- */
+internal class DrawerListSource(
+    val inputs: DrawerListInputs,
+    val liftedID: String?,
+    val now: Instant,
+    val hour24: Boolean,
+    val zone: ZoneId = ZoneId.systemDefault(),
+    val locale: Locale = appFormattingLocale(),
+) {
+    private val date = now.atZone(zone).toLocalDate()
+
+    fun matches(previous: DrawerListSource): Boolean =
+        inputs == previous.inputs && liftedID == previous.liftedID &&
+            hour24 == previous.hour24 && date == previous.date && zone == previous.zone && locale == previous.locale
+}
+
+/** Reuses unchanged rows and keeps a hidden drawer from rebuilding. */
 internal class DrawerListModelHolder {
     var model = DrawerListModel()
 
@@ -118,8 +134,9 @@ internal class DrawerListModelHolder {
     var builds = 0
         private set
 
-    /** The first build done hidden, before the drawer shows. */
-    private var hasBuilt = false
+    private var lastSource: DrawerListSource? = null
+    // Home also owns the open transcript. A closed drawer needn't keep an old one alive.
+    private var lastState: WeakReference<HomeFeature.State>? = null
     private var wasHidden = false
 
     /**
@@ -132,16 +149,27 @@ internal class DrawerListModelHolder {
      * The model to show. While the drawer is hidden it keeps the last one, once there is one (the
      * prewarm builds it hidden so the first open doesn't); call [build] only when it should change.
      */
-    fun model(isHidden: Boolean, build: () -> DrawerListModel): DrawerListModel {
-        if (isHidden && hasBuilt) {
+    fun model(
+        isHidden: Boolean,
+        readState: () -> HomeFeature.State,
+        source: () -> DrawerListSource,
+        build: (HomeFeature.State, DrawerListSource) -> DrawerListModel,
+    ): DrawerListModel {
+        val previous = lastSource
+        if (isHidden && previous != null) {
             wasHidden = true
             return model
         }
-        if (!isHidden && wasHidden) isRevealing = true
+        val revealing = !isHidden && wasHidden
         wasHidden = isHidden
-        hasBuilt = true
+        val state = readState()
+        val current = source()
+        if (state === lastState?.get() && previous != null && current.matches(previous)) return model
+        if (revealing) isRevealing = true
+        model = stabilized(model, build(state, current))
+        lastState = WeakReference(state)
+        lastSource = current
         builds += 1
-        model = stabilized(model, build())
         return model
     }
 }
@@ -186,23 +214,26 @@ fun DrawerListView(
     val holder = remember { DrawerListModelHolder() }
     // The rows' times follow the device's 24-hour setting.
     val timeContext = LocalContext.current
-    val hour24 = remember(timeContext) { android.text.format.DateFormat.is24HourFormat(timeContext) }
+    val currentHour24 = rememberUpdatedState(remember(timeContext) { android.text.format.DateFormat.is24HourFormat(timeContext) })
 
     // While the drawer is hidden this reads nothing but the flag, so Home's changes don't rebuild it.
     val drawerHidden = LocalDrawerHidden.current
-    val model by remember {
+    val model by remember(drawerHidden, homeState) {
         derivedStateOf {
-            holder.model(isHidden = drawerHidden.value) {
-                val state = homeState.value
+            holder.model(
+                isHidden = drawerHidden.value,
+                readState = { homeState.value },
+                source = { DrawerListSource(currentInputs.value, liftedID.value, Instant.now(), currentHour24.value) },
+            ) { state, source ->
                 // Today and the projects worked out once for every row.
-                val day = DrawerTimestamp.Day(Instant.now(), hour24 = hour24)
+                val day = DrawerTimestamp.Day(source.now, source.zone, source.locale, source.hour24)
                 val projects = OpenCodeProjectLookup(state.projects)
                 val otherProjects = HashMap<List<OpenCodeProject>, OpenCodeProjectLookup>()
                 DrawerListModel.build(
                     state = state,
-                    inputs = currentInputs.value,
-                    liftedID = liftedID.value,
-                    now = Instant.now(),
+                    inputs = source.inputs,
+                    liftedID = source.liftedID,
+                    now = source.now,
                     timestamp = { date, _ -> day.text(date) },
                     project = { session, listed ->
                         if (listed === state.projects) projects.resolved(session)
