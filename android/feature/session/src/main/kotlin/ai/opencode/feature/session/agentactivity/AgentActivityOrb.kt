@@ -4,10 +4,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.Color
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import android.os.Build
 
 /**
  * Draws the orb: its soft radial glow, then each dot with its white-hot core and a faint halo, in
@@ -196,6 +198,10 @@ object AgentActivityOrb {
      */
     fun DrawScope.drawOrb(field: GyroField?, cells: List<GyroCell> = GyroCell.seven, dark: Boolean) {
         field ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            drawCircle(Color.Gray, radius = min(size.width, size.height) / 5f)
+            return
+        }
         val box = min(size.width, size.height)
         val sizeDp = box / density
         val m = margin(sizeDp) * density

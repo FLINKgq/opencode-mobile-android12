@@ -52,6 +52,7 @@ import ai.opencode.feature.transcript.user.UserMessageRun
 import ai.opencode.feature.transcript.user.findActivity
 import ai.opencode.feature.transcript.user.userRunJoin
 import android.os.SystemClock
+import android.os.Build
 import android.view.accessibility.AccessibilityManager
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -134,6 +135,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import androidx.activity.compose.BackHandler
 
 @OptIn(ExperimentalFoundationApi::class)
 private fun transcriptListState(index: Int, offset: Int) = LazyListState(
@@ -170,6 +172,10 @@ private class TranscriptListPosition(val state: LazyListState, anchor: Pair<Stri
 @Composable
 private fun ReplySelectionBackHandler(selection: TranscriptReplySelection) {
     if (!selection.isSelected || WindowInsets.isImeVisible) return
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        BackHandler { selection.clear(byReader = true) }
+        return
+    }
     val activity = LocalContext.current.findActivity() ?: return
     DisposableEffect(activity, selection) {
         val callback = OnBackInvokedCallback { selection.clear(byReader = true) }

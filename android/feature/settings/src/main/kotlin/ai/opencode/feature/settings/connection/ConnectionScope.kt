@@ -6,6 +6,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.RuntimeShader
 import android.graphics.Shader
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.lifecycle.Lifecycle
@@ -41,6 +44,16 @@ import kotlin.math.sqrt
  */
 @Composable
 fun ConnectionScopeView(monitor: ConnectionMonitor, isHidden: Boolean, modifier: Modifier = Modifier) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        val color = when (monitor.display.status) {
+            ConnectionHealth.Status.connected -> Color(0xFF2F9E67)
+            ConnectionHealth.Status.slow, ConnectionHealth.Status.unstable -> Color(0xFFD98B23)
+            ConnectionHealth.Status.offline, ConnectionHealth.Status.signInFailed -> Color(0xFFD04946)
+            ConnectionHealth.Status.reconnecting, ConnectionHealth.Status.switching -> OpenCodeTheme.colors.secondaryText
+        }
+        Canvas(modifier) { drawCircle(color, radius = min(size.width, size.height) / 8f) }
+        return
+    }
     val reduceMotion = rememberReduceMotion()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val isPaused = isHidden || !lifecycle.isAtLeast(Lifecycle.State.RESUMED)
@@ -74,6 +87,9 @@ fun ConnectionScopeView(monitor: ConnectionMonitor, isHidden: Boolean, modifier:
         renderer.draw(this, monitor)
     }
 }
+
+/** Light above 1 (the pen's splat reaches ~1.5) packed into a byte channel. */
+internal const val FIELD_SCALE = 1.6f
 
 private const val FRAME_NANOS = 1_000_000_000L / 30
 private const val FRAME_SLACK_NANOS = 4_000_000L
@@ -131,6 +147,7 @@ internal data class ScopePalette(val main: ScopeColor, val mainCore: ScopeColor,
  * Rasterises the trace on the CPU each frame and draws the lit grid. A plain object owned by the
  * view (per-frame motion lives here, not in a reducer).
  */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class ConnectionScopeRenderer {
     companion object {
         /**
@@ -140,9 +157,6 @@ internal class ConnectionScopeRenderer {
         const val windowInset = 7f
         const val windowFade = 10f
         const val cornerRadius = 20f
-
-        /** Light above 1 (the pen's splat reaches ~1.5) packed into a byte channel. */
-        const val FIELD_SCALE = 1.6f
 
         /** Pearl on dark (the call scope's cool pearl), ink on light (the orb's), and red for Offline. */
         fun palette(dark: Boolean, highContrast: Boolean): ScopePalette = when {
@@ -268,7 +282,7 @@ internal class ConnectionTraceRaster {
         fresh = true
     }
 
-    /** Lights [field] (one ARGB pixel per dot: R alert, G main, B fresh, light / [ConnectionScopeRenderer.FIELD_SCALE]). */
+    /** Lights [field] (one ARGB pixel per dot: R alert, G main, B fresh, light / [FIELD_SCALE]). */
     fun render(
         health: ConnectionHealth,
         grid: DotScopeGrid,
@@ -366,7 +380,7 @@ internal class ConnectionTraceRaster {
         }
     }
 
-    private fun channel(value: Float): Int = (value / ConnectionScopeRenderer.FIELD_SCALE * 255f).roundToInt().coerceIn(0, 255)
+    private fun channel(value: Float): Int = (value / FIELD_SCALE * 255f).roundToInt().coerceIn(0, 255)
 
     /** Lights dot (i, j) on [channel] (0 alert, 1 main) to at least [v]. */
     private fun add(i: Int, j: Int, channel: Int, v: Float) {

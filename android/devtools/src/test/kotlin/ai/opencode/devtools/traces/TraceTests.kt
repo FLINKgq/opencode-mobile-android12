@@ -145,7 +145,7 @@ class TraceUploadsTests {
             val earlier = DiagnosticsJournal(directory = directory, build = "1 (1)")
             earlier.open(recording = true)
             earlier.append(event("previous_run_step", wall = Instant.ofEpochSecond(0)))
-            earlier.flush()
+            earlier.close()
             val recorder = DiagnosticsRecorder(enabled = true, journal = DiagnosticsJournal(directory = directory, build = "1 (1)"))
             recorder.recordMark("app_launch", sessionID = null)
 

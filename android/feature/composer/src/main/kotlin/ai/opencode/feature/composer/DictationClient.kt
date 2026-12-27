@@ -250,7 +250,9 @@ class DictationEngine(
 ) {
     companion object {
         fun live(context: Context, audio: DictationAudio, permission: DictationPermissionClient): DictationEngine {
-            val speech = SpeechSetup(context.applicationContext)
+            val speech = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                SpeechSetup(context.applicationContext)
+            } else null
             return DictationEngine(
                 isPermissionGranted = {
                     context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -265,7 +267,12 @@ class DictationEngine(
                 sessionOwner = { AudioSessionGeneration.value },
                 startCapture = { input, onEvent -> LiveCapture.start(context, audio, input, onEvent) },
                 releaseSession = { end, owner -> audio.release(end, owner) },
-                loadModel = { install -> speech.loadedModel(install).model() },
+                loadModel = { install ->
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || speech == null) {
+                        throw DictationError.LocaleUnsupported()
+                    }
+                    speech.loadedModel(install).model()
+                },
             )
         }
     }
@@ -465,6 +472,7 @@ class BufferConverter(private val source: DictationAudioFormat, target: Dictatio
  * The recognizer's language, install and kind (on-device or not), resolved once.
  * Every recognizer call runs on the main thread, as `SpeechRecognizer` requires.
  */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private class SpeechSetup(private val context: Context) {
     private val mutex = Mutex()
 

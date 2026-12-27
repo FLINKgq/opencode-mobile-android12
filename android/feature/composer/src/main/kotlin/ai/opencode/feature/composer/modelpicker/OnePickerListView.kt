@@ -62,6 +62,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
@@ -80,6 +81,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -358,7 +360,7 @@ private fun OnePickerRowCell(item: OnePickerRowItem, actions: OnePickerListActio
                     .clip(RoundedCornerShape(16.dp))
                     .indication(interaction, ripple()),
             )
-            Row(Modifier.matchParentSize(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 CompositionLocalProvider(LocalViewConfiguration provides rowHoldConfiguration(LocalViewConfiguration.current)) {
                     Row(
                         Modifier
@@ -397,14 +399,15 @@ private fun OnePickerRowCell(item: OnePickerRowItem, actions: OnePickerListActio
                             tint = if (item.isCurrent) colors.text else colors.secondaryText,
                         )
                         Spacer(Modifier.size(12.dp))
-                        Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Column(
+                            Modifier.weight(1f, fill = false).padding(vertical = 5.dp),
+                            verticalArrangement = Arrangement.spacedBy(1.dp),
+                        ) {
                             Text(
                                 item.shortName,
                                 style = OpenCodeTextStyles.body,
                                 fontWeight = if (item.isCurrent) FontWeight.SemiBold else FontWeight.Normal,
                                 color = colors.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                             item.providerSubtitle?.let {
                                 Text(it, style = OpenCodeTextStyles.footnote, color = colors.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -441,7 +444,12 @@ private fun OnePickerLevelButton(item: OnePickerRowItem, onPickLevel: (String?) 
     val levelDescription = stringResource(R.string.composer_model_level_description, item.shortName)
     val higherLevelText = stringResource(R.string.composer_model_level_higher_action)
     val lowerLevelText = stringResource(R.string.composer_model_level_lower_action)
-    Box {
+    // Keep room for the name even with long localized level labels and large fonts.
+    Box(Modifier.layout { measurable, constraints ->
+        val limit = (constraints.maxWidth * 0.44f).toInt().coerceAtLeast(constraints.minWidth)
+        val button = measurable.measure(constraints.copy(maxWidth = limit))
+        layout(button.width, button.height) { button.placeRelative(0, 0) }
+    }) {
         Row(
             Modifier
                 .widthIn(min = 44.dp)
@@ -467,7 +475,7 @@ private fun OnePickerLevelButton(item: OnePickerRowItem, onPickLevel: (String?) 
                 style = OpenCodeTextStyles.subheadline,
                 fontWeight = if (item.hasParsedSearchLevel) FontWeight.Medium else FontWeight.Normal,
                 color = tint,
-                maxLines = 1,
+                textAlign = TextAlign.End,
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

@@ -1,6 +1,7 @@
 package ai.opencode.feature.media
 
 import ai.opencode.core.store.Store
+import androidx.activity.compose.BackHandler
 
 import ai.opencode.core.motion.Motion
 import ai.opencode.core.motion.MotionPhase
@@ -1557,6 +1558,10 @@ private fun StatusBarEffect(controller: MediaViewerController) {
  */
 @Composable
 internal fun MediaBackHandler(enabled: Boolean, onBack: () -> Unit) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        BackHandler(enabled = enabled, onBack = onBack)
+        return
+    }
     val activity = LocalContext.current.findActivity() ?: return
     val currentOnBack by rememberUpdatedState(onBack)
     DisposableEffect(activity, enabled) {
@@ -1580,6 +1585,10 @@ internal fun MediaPredictiveBackHandler(
     onCancelled: () -> Unit,
     onInvoked: () -> Unit,
 ) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        BackHandler(enabled = enabled, onBack = onInvoked)
+        return
+    }
     val activity = LocalContext.current.findActivity() ?: return
     val currentOnStarted by rememberUpdatedState(onStarted)
     val currentOnProgressed by rememberUpdatedState(onProgressed)

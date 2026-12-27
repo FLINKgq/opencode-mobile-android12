@@ -29,6 +29,7 @@ import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.location.LocationRequest
 import android.net.Uri
 import android.provider.Settings
@@ -422,6 +423,13 @@ private object LiveLocation {
     private suspend fun reverseGeocode(context: Context, fix: Location): Address? {
         if (!Geocoder.isPresent()) return null
         return withTimeoutOrNull(geocodeTimeout) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                return@withTimeoutOrNull withContext(Dispatchers.IO) {
+                    @Suppress("DEPRECATION")
+                    runCatching { Geocoder(context).getFromLocation(fix.latitude, fix.longitude, 1)?.firstOrNull() }
+                        .getOrNull()
+                }
+            }
             suspendCancellableCoroutine { continuation ->
                 runCatching {
                     Geocoder(context).getFromLocation(fix.latitude, fix.longitude, 1, object : Geocoder.GeocodeListener {

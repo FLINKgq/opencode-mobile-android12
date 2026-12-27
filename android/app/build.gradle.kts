@@ -36,6 +36,13 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        // Release optimizations with the same package and local key as the development install.
+        create("optimized") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("debug")
+        }
         create("benchmark") {
             initWith(getByName("release"))
             matchingFallbacks += "release"
@@ -45,6 +52,7 @@ android {
             isProfileable = true
         }
     }
+    sourceSets.getByName("optimized").res.srcDir("src/debug/res")
     buildFeatures {
         buildConfig = true
     }

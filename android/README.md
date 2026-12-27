@@ -41,6 +41,17 @@ It installs beside the release app, and its version (Settings, at the bottom) en
 commit it was built from (for example `0.1.0-6be3053`). Each one is signed with a new debug key,
 so uninstall the previous debug build before installing the next.
 
+## Build for Android 12
+
+For daily use, run `./gradlew :app:assembleOptimized` from the Android directory
+and install `app/build/outputs/apk/optimized/app-optimized.apk` on Android 12 or later.
+This variant uses R8 and the same local signing key and package as the debug build.
+Both appear as **OpenCode Dev**. Upstream release APKs require Android 13 or later.
+
+On Android 12, several shader effects use simpler graphics, the app follows
+the system language, and built-in dictation is unavailable. Keyboard voice
+input can be used to enter text.
+
 ## Build
 
 ```sh

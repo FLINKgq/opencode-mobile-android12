@@ -306,7 +306,7 @@ class SharedImageEncoderTests {
             // Sparse: grows the reported size without writing the bytes.
             Robolectric.setupContentProvider(FileBackedProvider::class.java, "share-test")
             val resolver = RuntimeEnvironment.getApplication().contentResolver
-            val uri = Uri.parse("content://share-test" + file.path)
+            val uri = Uri.Builder().scheme("content").authority("share-test").appendPath(file.absolutePath).build()
             RandomAccessFile(file, "rw").use { it.setLength(SharedImageEncoder.MAX_SOURCE_FILE_BYTES.toLong()) }
             assertNotNull(SharedImageEncoder.jpeg(file))
             assertNotNull(SharedImageEncoder.jpeg(resolver, uri))
@@ -322,7 +322,7 @@ class SharedImageEncoderTests {
 class FileBackedProvider : ContentProvider() {
     override fun onCreate() = true
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor =
-        ParcelFileDescriptor.open(File(uri.path!!), ParcelFileDescriptor.MODE_READ_ONLY)
+        ParcelFileDescriptor.open(File(requireNotNull(uri.lastPathSegment)), ParcelFileDescriptor.MODE_READ_ONLY)
     override fun getType(uri: Uri): String? = null
     override fun query(uri: Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?): Cursor? = null
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null

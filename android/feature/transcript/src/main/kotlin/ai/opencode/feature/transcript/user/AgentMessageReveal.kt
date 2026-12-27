@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.toArgb
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import android.os.Build
+import androidx.annotation.RequiresApi
 
 /**
  * A message an agent sent (Voice, the delegator, another session, a parent spawning a subagent)
@@ -167,22 +169,37 @@ fun AgentMessageRevealLight(light: Double, corners: UserSurfaceCorners = UserSur
 
 /** The reveal light's shader, drawn into a surface's own bounds (shared by [AgentMessageRevealLight] and the bubble fill). */
 internal class AgentRevealGlow {
-    private val shader = RuntimeShader(AGENT_REVEAL_GLOW_AGSL)
-    private val brush = ShaderBrush(shader)
+    private var effect: ShaderEffect? = null
 
     fun DrawScope.draw(light: Double, corners: UserSurfaceCorners, dark: Boolean) {
         if (light <= 1e-4) return
-        val (lift, glow) = AgentMessageReveal.colors(dark)
-        val full = TranscriptMetrics.bubbleCornerRadius.value
-        val tight = UserMessageRun.tightRadius.value
-        shader.setFloatUniform("size", size.width, size.height)
-        shader.setFloatUniform("radii", full, full, if (corners.top) tight else full, if (corners.bottom) tight else full)
-        shader.setFloatUniform("density", density)
-        shader.setColorUniform("liftIn", lift.toArgb())
-        shader.setColorUniform("glowIn", glow.toArgb())
-        shader.setFloatUniform("fillLift", (AgentMessageReveal.fillLift * light).toFloat())
-        shader.setFloatUniform("innerGlow", (AgentMessageReveal.innerGlow * light).toFloat())
-        drawRect(brush)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            val (lift, _) = AgentMessageReveal.colors(dark)
+            drawRect(lift.copy(alpha = (AgentMessageReveal.fillLift * light).toFloat().coerceIn(0f, 1f)))
+            return
+        }
+        val renderer = effect ?: ShaderEffect().also { effect = it }
+        with(renderer) { drawShader(light, corners, dark) }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private class ShaderEffect {
+        private val shader = RuntimeShader(AGENT_REVEAL_GLOW_AGSL)
+        private val brush = ShaderBrush(shader)
+
+        fun DrawScope.drawShader(light: Double, corners: UserSurfaceCorners, dark: Boolean) {
+            val (lift, glow) = AgentMessageReveal.colors(dark)
+            val full = TranscriptMetrics.bubbleCornerRadius.value
+            val tight = UserMessageRun.tightRadius.value
+            shader.setFloatUniform("size", size.width, size.height)
+            shader.setFloatUniform("radii", full, full, if (corners.top) tight else full, if (corners.bottom) tight else full)
+            shader.setFloatUniform("density", density)
+            shader.setColorUniform("liftIn", lift.toArgb())
+            shader.setColorUniform("glowIn", glow.toArgb())
+            shader.setFloatUniform("fillLift", (AgentMessageReveal.fillLift * light).toFloat())
+            shader.setFloatUniform("innerGlow", (AgentMessageReveal.innerGlow * light).toFloat())
+            drawRect(brush)
+        }
     }
 }
 

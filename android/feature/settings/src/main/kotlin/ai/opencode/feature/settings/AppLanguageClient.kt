@@ -7,6 +7,7 @@ import android.app.LocaleConfig
 import android.app.LocaleManager
 import android.icu.util.ULocale
 import android.os.LocaleList
+import android.os.Build
 import java.text.Normalizer
 import java.util.Locale
 
@@ -27,6 +28,12 @@ class AppLanguageClient(
     companion object Key : DependencyKey<AppLanguageClient> {
         override val liveValue: AppLanguageClient by lazy {
             val context = dependency(AppContext)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                return@lazy AppLanguageClient(systemLocales = {
+                    val locales = context.resources.configuration.locales
+                    List(locales.size()) { locales[it] }.ifEmpty { listOf(Locale.getDefault()) }
+                })
+            }
             val manager = context.getSystemService(LocaleManager::class.java)
             AppLanguageClient(
                 supported = {

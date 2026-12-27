@@ -9,6 +9,8 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.Callable
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
@@ -139,7 +141,7 @@ class DiagnosticsJournal(
             val temporary = File(directory, file.name + ".tmp")
             runCatching {
                 temporary.writeText(text)
-                temporary.renameTo(file)
+                Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
         }
         bytes = 0
@@ -157,6 +159,16 @@ class DiagnosticsJournal(
 
     /** Writes what's waiting; tests and teardown use it. */
     fun flush() = sync { write() }
+
+    /** Release the file before a second journal takes over the directory on Windows. */
+    fun close() {
+        sync {
+            write()
+            stream?.close()
+            stream = null
+        }
+        queue.shutdown()
+    }
 
     /** Batches written to disk, for tests: events are batched, not one per write. */
     val writeBatches: Int get() = sync { batches }

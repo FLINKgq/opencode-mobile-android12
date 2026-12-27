@@ -190,14 +190,14 @@ data class ModelPickerState(
      * from the search query when searching, else the active level for the current model, else
      * the remembered variant in [modelVariants], else null (`"Default"`).
      */
-    fun rememberedLevel(model: OpenCodeModel): String? {
+    fun rememberedLevel(model: OpenCodeModel, currentID: String? = currentModelInfo?.id): String? {
         val scale = ModelLevelScale(model.variants)
         if (!scale.isAdjustable) return null
         if (isFilteringModels) {
             val parsed = ModelSearch.parseLevelQuery(modelFilter).level
             if (parsed != null) return ModelSearch.resolveVariant(parsed, model)
         }
-        if (currentModelInfo?.id == model.id) {
+        if (currentID == model.id) {
             return currentLevel?.takeIf { it in model.variants }
         }
         return model.savedLevel(modelVariants)

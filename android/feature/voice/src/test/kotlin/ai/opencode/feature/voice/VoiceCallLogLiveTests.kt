@@ -53,7 +53,8 @@ class VoiceCallLogLiveTests {
         isDeveloperMode = { developerMode },
         writeFile = { data, file ->
             if (failSavedWrites.get() && file.parentFile?.name != "InProgress") throw WriteRefused()
-            VoiceCallLogRecorder.writeAtomically(data, file)
+            // Write the fixture on the recorder's serial queue on any host filesystem.
+            file.writeBytes(data)
         },
         readFile = readFile ?: { it.readBytes() },
     )

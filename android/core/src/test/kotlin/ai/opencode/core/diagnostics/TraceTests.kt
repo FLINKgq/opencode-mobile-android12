@@ -55,6 +55,7 @@ class DiagnosticsJournalTests {
             assertEquals("event_399", written.last().name)
             assertTrue(written.size < 400)
 
+            journal.close()
             // The next launch reads this run as its previous one, newest last.
             val next = DiagnosticsJournal(directory = directory, segmentBytes = 4_000, build = BUILD)
             next.open(recording = true)
@@ -73,7 +74,7 @@ class DiagnosticsJournalTests {
             first.open(recording = true)
             first.append(event("launched"))
             first.markForeground()
-            first.flush()
+            first.close()
             assertTrue(DiagnosticsJournal(directory = directory, build = BUILD).open(recording = true).endedUnexpectedly)
 
             val second = DiagnosticsJournal(directory = directory, build = BUILD)
@@ -81,6 +82,7 @@ class DiagnosticsJournalTests {
             second.append(event("launched"))
             second.markForeground()
             second.markBackground(waits = true) // waited for, as at termination
+            second.close()
             assertFalse(DiagnosticsJournal(directory = directory, build = BUILD).open(recording = true).endedUnexpectedly)
         } finally {
             directory.deleteRecursively()
@@ -250,7 +252,7 @@ class DiagnosticsPrivacyTests {
             val earlier = DiagnosticsJournal(directory = directory, build = BUILD)
             earlier.open(recording = true)
             earlier.append(event("voice_user_transcript", kind = DiagnosticsEvent.Kind.Voice).copy(excerpt = "my bank password is hunter2"))
-            earlier.flush()
+            earlier.close()
 
             val journal = DiagnosticsJournal(directory = directory, build = BUILD)
             val recorder = DiagnosticsRecorder(settings = defaults, defaultEnabled = true, journal = journal)

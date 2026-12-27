@@ -5,7 +5,7 @@ package ai.opencode.feature.settings.connection
  * an alert colour for Offline. The CPU lights each dot ([ConnectionTraceRaster]); this draws them.
  *
  * Metal reads the field from a buffer; here it is a `columns × rows` bitmap sampled at cell
- * centres ([ConnectionScopeRenderer.FIELD_SCALE] packs light above 1 into a byte). Coordinates are
+ * centres ([FIELD_SCALE] packs light above 1 into a byte). Coordinates are
  * the draw's local pixels, as Metal's `position`. minSdk is 33, so `RuntimeShader` (API 33) is
  * always available.
  *

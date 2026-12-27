@@ -141,7 +141,7 @@ class ComposerKeyboardProgressTests {
                 }
             }
         }
-        shadowOf(Looper.getMainLooper()).idle()
+        focusFirstField(view)
         val controller = view.windowInsetsController!!
         val listeners = controller.javaClass.getDeclaredField("mControllableInsetsChangedListeners")
         listeners.isAccessible = true
@@ -170,6 +170,18 @@ class ComposerKeyboardProgressTests {
 
         view.disposeComposition()
         assertEquals(0, (listeners.get(controller) as List<*>).size)
+    }
+
+    private fun focusFirstField(view: ComposeView) {
+        val main = shadowOf(Looper.getMainLooper())
+        main.idle()
+        val owner = (view.getChildAt(0) as RootForTest).semanticsOwner
+        fun field() = owner.getAllSemanticsNodes(mergingEnabled = false)
+            .first { SemanticsActions.PasteText in it.config }
+        // Establish focus before simulating IME control or an accessibility read.
+        field().config[SemanticsActions.RequestFocus].action!!.invoke()
+        main.idle()
+        assertTrue(field().config[SemanticsProperties.Focused])
     }
 
     private fun tap(view: ComposeView, x: Float, y: Float) {
@@ -223,7 +235,7 @@ class ComposerKeyboardProgressTests {
                 ComposerTextInput(text = "", onTextChange = {}, isFocused = true, onFocusedChange = {}, expanded = false, onImagePaste = {})
             }
         }
-        shadowOf(Looper.getMainLooper()).idle()
+        focusFirstField(view)
         val root = view.getChildAt(0)
         val field = (root as RootForTest).semanticsOwner
             .getAllSemanticsNodes(mergingEnabled = false)

@@ -111,7 +111,9 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 // One Picker's morphing surface. On Android the shape is a Material 3 tonal surface
 // (`surfaceContainerHigh`, as the composer's own surface), never a blur or glass imitation, and the
@@ -448,6 +450,12 @@ class OnePickerCatalogCache {
     /** The sections last built, as the panel shows them: what a close freezes. */
     val shownSections: List<ModelPickerSection>? get() = value?.sections
 
+    suspend fun prewarm(next: Key, state: ModelPickerState) {
+        if (key == next) return
+        val built = withContext(Dispatchers.Default) { build(next, state) }
+        catalog(next) { built }
+    }
+
     fun catalog(next: Key, build: () -> Catalog): Catalog {
         val cached = value
         val cachedKey = key
@@ -497,7 +505,7 @@ private fun OnePickerCatalogPrewarm(state: ModelPickerState, controller: OnePick
         if (key == null) return@LaunchedEffect
         delay(500)
         if (controller.isShown) return@LaunchedEffect
-        controller.catalogCache.catalog(key) { OnePickerCatalogCache.build(key, state) }
+        controller.catalogCache.prewarm(key, state)
     }
 }
 
@@ -518,7 +526,7 @@ internal fun ModelPickerState.onePickerSnapshotSections(sections: List<ModelPick
         val rows = section.models.map { model ->
             val scale = ModelLevelScale(model.variants)
             val parsed = OnePickerCatalog.parsedSearchLevel(query, model)
-            val shown = if (parsed.matched) parsed.level else rememberedLevel(model)
+            val shown = if (parsed.matched) parsed.level else rememberedLevel(model, currentID)
             val providerTitle = model.providerTitle
             val needsSubtitle = mixesProviders || model.shortName in duplicateShortNames
             val isPrimaryCurrent = model.id == currentID && !highlightedCurrentYet
@@ -571,7 +579,9 @@ private fun OnePickerPanelContent(
     val key = OnePickerCatalogCache.Key(state, controller.recentsAtOpen, frozen)
     val catalog = controller.catalogCache.catalog(key) { OnePickerCatalogCache.build(key, state) }
     val isSearching = state.modelFilter.trim().isNotEmpty()
-    val hiddenModelCount = state.hiddenModelCount
+    val hiddenModelCount = remember(state.models, state.modelVisibility, key.currentModelID) {
+        state.hiddenModelCount
+    }
     val footer = if (hiddenModelCount > 0) OnePickerFooterSnapshot(hiddenModelCount, state.showsAllModels) else null
     val showsSpinner = state.isLoadingModels && state.models.isEmpty()
     val showsEmptyState = catalog.sections.isEmpty() && !state.isLoadingModels && hiddenModelCount == 0

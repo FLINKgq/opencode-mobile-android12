@@ -5,11 +5,18 @@ import ai.opencode.core.haptics.FieldHapticEvent
 import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.ui.OpenCodeTheme
+import ai.opencode.feature.system.R as SystemR
 import android.graphics.RuntimeShader
+import android.os.Build
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -22,11 +29,14 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.channels.Channel
@@ -292,8 +302,24 @@ internal class ResonanceFieldProbe(
  */
 @Composable
 fun ResonanceFieldView(scene: ResonanceFieldScene, input: ResonanceFieldInput, modifier: Modifier = Modifier) {
-    val reduceMotion = rememberReduceMotion()
     val isDark = OpenCodeTheme.colors.isDark
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        if (!scene.isLive) {
+            val palette = ResonancePalette.make(isDark, scene.highContrast)
+            val markSize = 64.dp
+            Box(modifier.fillMaxSize().background(palette.canvas)) {
+                Image(
+                    painter = painterResource(SystemR.drawable.ic_opencode_mark),
+                    contentDescription = null,
+                    modifier = Modifier.offset(scene.mark.x.dp - markSize / 2, scene.mark.y.dp - markSize / 2)
+                        .size(markSize),
+                    colorFilter = ColorFilter.tint(palette.fg),
+                )
+            }
+        }
+        return
+    }
+    val reduceMotion = rememberReduceMotion()
     val renderer = remember { ResonanceFieldRenderer() }
     val currentScene by rememberUpdatedState(scene)
     val currentDark by rememberUpdatedState(isDark)
