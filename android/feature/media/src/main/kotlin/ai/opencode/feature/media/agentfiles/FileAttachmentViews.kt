@@ -262,7 +262,7 @@ private fun ShareFileCardButton(reference: AgentFileReference, server: OpenCodeS
         }
     } else {
         OpenCodeIconButton(
-            SFSymbol.SquareAndArrowUp,
+            SFSymbol.ArrowUpFromTray,
             stringResource(CoreR.string.common_share),
             onClick = {
                 sharing = true

@@ -410,7 +410,7 @@ fun DrawerListSessionCell(
                         checkSize = iconSize,
                     ) {
                         Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
-                            OpenCodeIcon(SFSymbol.BubbleLeft, contentDescription = null, size = 17.dp, tint = colors.secondaryText)
+                            OpenCodeIcon(SFSymbol.BubbleRounded, contentDescription = null, size = 17.dp, tint = colors.secondaryText)
                         }
                     }
                     DrawerListTitleView(
