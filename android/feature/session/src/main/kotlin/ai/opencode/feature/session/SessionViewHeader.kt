@@ -125,6 +125,7 @@ internal data class SessionHeaderModel(
     val contextLimit: Int?,
     /** What Rename starts from: the server's title, or nothing while the session reads as its first prompt. */
     val renameTitle: String = "",
+    val draftDirectory: String? = null,
 ) {
     /** A subagent family's root is elsewhere: Back to main session. */
     val backToRootID: String? get() = familyRootID?.takeIf { it != sessionID }
@@ -156,6 +157,7 @@ internal data class SessionHeaderModel(
                 contextTokens = state.contextUsage?.tokens,
                 contextLimit = state.contextLimit,
                 renameTitle = state.session?.let { if (it.isUntitled) "" else it.title }.orEmpty(),
+                draftDirectory = state.effectiveDirectory.takeIf { isDraft },
             )
         }
 
@@ -232,6 +234,10 @@ internal fun SessionHeaderControls(
                 FloatingControl(SFSymbol.ArrowUturnBackward, stringResource(R.string.session_back_to_main_description)) { store.send(Action.FamilyPicked(rootID)) }
             }
             when {
+                onCatchUpOpen == null && model.canChooseProject -> FloatingControl(
+                    SFSymbol.Folder,
+                    stringResource(R.string.session_draft_project_choose_label),
+                ) { store.send(Action.ProjectButtonTapped) }
                 // It fades into the slot a draft kept for it.
                 showsSessionMenu -> AnimatedVisibility(
                     visibleState = remember { MutableTransitionState(false).apply { targetState = true } },
@@ -285,8 +291,7 @@ private fun HeaderTitle(
     reducedMotion: Boolean,
 ) {
     val latestTitle = model.titleText ?: return
-    // The capsule's second line: the project, which a draft knows before the session list does.
-    val project = listContext.project?.name ?: model.draftProjectName
+    val project = if (model.isDraft) model.draftDirectory else listContext.project?.name ?: model.draftProjectName
     val projectColor = headerProjectColor(OpenCodeTheme.colors)
     val fontScale = LocalDensity.current.fontScale
     // TalkBack goes back to the title once Session Info, opened from it, closes, as VoiceOver
@@ -331,7 +336,7 @@ private fun HeaderTitle(
             tonalElevation = 0.dp,
             modifier = Modifier
                 .clip(MaterialTheme.shapes.medium)
-                .clickable(role = Role.Button, onClickLabel = hint, onClick = onClick)
+                .clickable(enabled = hint != null, role = Role.Button, onClickLabel = hint, onClick = onClick)
                 .openCodeTapTarget()
                 .testTag(if (model.isDraft) "draft-title" else "session-title")
                 // Ahead of the clearing below, which would drop its marker.
@@ -384,7 +389,7 @@ private fun HeaderTitle(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = projectColor,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = if (model.isDraft) TextOverflow.MiddleEllipsis else TextOverflow.Ellipsis,
                             )
                         }
                     }

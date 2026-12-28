@@ -62,7 +62,6 @@ import ai.opencode.feature.voice.hiddenUnderFloatingCall
 import ai.opencode.feature.voice.holdsClientToolCard
 import ai.opencode.server.model.OpenCodeGoal
 import ai.opencode.server.model.OpenCodeImageAttachment
-import ai.opencode.server.model.OpenCodeProject
 import ai.opencode.server.model.OpenCodeQueuedInput
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import ai.opencode.server.model.PastedText
@@ -469,9 +468,7 @@ internal data class ComposerSnapshot(
     val queuedMessages: List<OpenCodeQueuedInput>,
     val settledRequestLoadError: String?,
     val canChooseProject: Boolean,
-    val recentProjects: List<OpenCodeProject>,
     val starterPrompts: List<String>,
-    val draftProject: OpenCodeProject?,
     val dockResponding: Boolean,
     val composerFocusRequest: Int,
     /** A subagent's session: it takes no prompts, so the composer reads what it's running. */
@@ -527,9 +524,7 @@ internal data class ComposerSnapshot(
                 queuedMessages = state.queuedInputRows.filter { it.waitsInQueuedPill },
                 settledRequestLoadError = state.settledRequestLoadError,
                 canChooseProject = state.canChooseProject,
-                recentProjects = state.recentProjects,
                 starterPrompts = state.starterPrompts,
-                draftProject = state.draftProject,
                 dockResponding = dock != null && dock in state.respondingRequestIDs,
                 composerFocusRequest = state.composerFocusRequest,
                 subagent = state.session?.takeIf { state.isSubagentSession }?.let {
@@ -891,14 +886,11 @@ internal class SessionComposerEnv(
         }
     }
 
-    /** iOS `showsDraftProjects`: a draft lists its recent projects above the composer until its first send leaves. */
-    val showsDraftProjects: Boolean get() = s.canChooseProject && !host.isCatchUpCard && !holdsClientToolCard
+    val showsStarterPrompts: Boolean
+        get() = s.canChooseProject && !host.isCatchUpCard && !holdsClientToolCard &&
+            s.starterPrompts.isNotEmpty() && !isComposingDraft
 
-    /** iOS `showsStarterPrompts`: the first computer's starter prompts stand above the projects until composing. */
-    val showsStarterPrompts: Boolean get() = s.starterPrompts.isNotEmpty() && !isComposingDraft
-
-    /** iOS `isComposingDraft`: composing, the list folds down to the chosen project. */
-    val isComposingDraft: Boolean
+    private val isComposingDraft: Boolean
         get() {
             if (s.hasCall) return false
             return messageFieldFocused || s.hasPromptContent || s.dictationHold != null || s.isDictating ||
@@ -1067,7 +1059,7 @@ private fun SessionComposerEnv.ComposerAreaContent(modifier: Modifier) {
         }
         // A draft's recent projects stand above the composer as an overlay, so folding them, or
         // their leaving on the first send, never changes the transcript's insets.
-        DraftProjectsOverlay(Modifier.align(Alignment.TopCenter))
+        DraftStarterPromptsOverlay(Modifier.align(Alignment.TopCenter))
         // In a short window (landscape with the keys up) the pill row gives way rather than stand over the header.
         val density = LocalDensity.current
         val statusBar = WindowInsets.statusBarsIgnoringVisibility
@@ -1139,7 +1131,7 @@ private fun HiddenUnderComposerPanel(covered: Boolean, modifier: Modifier = Modi
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun SessionComposerEnv.DraftProjectsOverlay(modifier: Modifier) {
+private fun SessionComposerEnv.DraftStarterPromptsOverlay(modifier: Modifier) {
     // The list arriving and leaving with the composer's column (`layout` opening, `collapse` closing).
     // It leaves that way only when a draft's own first send creates its session; switching to another
     // existing session or Catch Up card swaps at once so the draft list never ghosts over it.
@@ -1157,7 +1149,7 @@ private fun SessionComposerEnv.DraftProjectsOverlay(modifier: Modifier) {
             .offset(y = -(ComposerTunables.pillGap + host.orbClearance).dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        AnimatedVisibility(visible = showsDraftProjects, enter = enter, exit = exit) {
+        AnimatedVisibility(visible = showsStarterPrompts, enter = enter, exit = exit) {
             // In a short window (landscape with the keys up, a split screen) the list gives way to
             // the header, as the header gives way to the composer.
             val density = LocalDensity.current
@@ -1170,19 +1162,7 @@ private fun SessionComposerEnv.DraftProjectsOverlay(modifier: Modifier) {
             Layout(
                 content = {
                     HiddenUnderComposerPanel(host.composerPanelCovers || givesWay) {
-                        Column(verticalArrangement = Arrangement.spacedBy(StarterPromptTunables.listGap.dp)) {
-                            AnimatedVisibility(visible = showsStarterPrompts, enter = fadeIn(), exit = fadeOut()) {
-                                StarterPromptList(s.starterPrompts, onPick = { store.send(Action.StarterPromptTapped(it)) })
-                            }
-                            DraftProjectList(
-                                identity = s.taskIdentity,
-                                projects = s.recentProjects,
-                                chosen = s.draftProject,
-                                isComposing = isComposingDraft,
-                                onPick = { store.send(Action.DraftProjectTapped(it)) },
-                                onAll = { store.send(Action.ProjectButtonTapped) },
-                            )
-                        }
+                        StarterPromptList(s.starterPrompts, onPick = { store.send(Action.StarterPromptTapped(it)) })
                     }
                 },
                 modifier = Modifier.onGloballyPositioned { listTop = it.positionInWindow().y },
