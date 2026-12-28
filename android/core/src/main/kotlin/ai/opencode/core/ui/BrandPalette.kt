@@ -45,7 +45,7 @@ internal object BrandPalette {
             swatchAccent = hex("#242424"),
         ),
         dark = ThemeVariant(
-            canvas = hex("#161616"),
+            canvas = hex("#121212"),
             canvasWeak = hex("#101010"),
             codeBand = hex("#1C1C1C"),
             userBubble = hex("#2E2E2E"),
@@ -70,7 +70,7 @@ internal object BrandPalette {
             glassDiffRemovedFill = hex("#F17471", 0.14),
             diffAddedText = hex("#6BD586"),
             diffRemovedText = hex("#F17471"),
-            swatchCanvas = hex("#161616"),
+            swatchCanvas = hex("#121212"),
             swatchRing = hex("#454545"),
             swatchAccent = hex("#DBDBDB"),
         ),

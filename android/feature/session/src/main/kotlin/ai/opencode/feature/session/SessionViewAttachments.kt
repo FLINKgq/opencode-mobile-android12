@@ -739,6 +739,7 @@ fun PendingAttachmentsRow(
                             surfaceColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             width = ComposerFileChip.width,
                             height = ComposerFileChip.height,
+                            compact = true,
                             modifier = Modifier
                                 .clearAndSetSemantics { contentDescription = fileDescription }
                                 .testTag("pending-file-$name"),

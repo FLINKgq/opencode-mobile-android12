@@ -86,6 +86,7 @@ fun ComposerFileChip(
         surfaceColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         width = ComposerFileChip.width,
         height = ComposerFileChip.height,
+        compact = true,
         detailLines = if (file.isFailed) 2 else 1,
         modifier = modifier
             .then(if (open != null) Modifier.mediaZoomSource(ComposerPhotoViewer.mediaID(file.id.toString()), cornerRadius) else Modifier)

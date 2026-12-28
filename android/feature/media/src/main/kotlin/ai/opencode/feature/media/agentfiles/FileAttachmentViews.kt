@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -65,8 +66,9 @@ fun FileAttachmentCard(
     surfaceColor: Color,
     modifier: Modifier = Modifier,
     isUnavailable: Boolean = false,
-    width: Dp = 200.dp,
-    height: Dp? = null,
+    width: Dp = 280.dp,
+    height: Dp = 76.dp,
+    compact: Boolean = false,
     detailLines: Int = 1,
     /** A quiet glyph after the text, such as play for media. */
     trailingSymbolName: String? = null,
@@ -75,35 +77,38 @@ fun FileAttachmentCard(
     val accent = remember(name, mime, isUnavailable) {
         if (isUnavailable) null else fileCardAccent(fileTypeIconName(name, mime))
     }
-    val dark = OpenCodeTheme.colors.isDark
-    val fill = accent?.copy(alpha = if (dark) 0.12f else 0.08f)?.compositeOver(surfaceColor) ?: surfaceColor
-    val iconBackground = accent?.copy(alpha = if (dark) 0.20f else 0.13f)?.compositeOver(fill)
+    val colors = OpenCodeTheme.colors
+    val fill = accent?.copy(alpha = if (colors.isDark) 0.06f else 0.08f)
+        ?.compositeOver(if (colors.isDark) colors.canvas else surfaceColor) ?: surfaceColor
+    val iconBackground = accent?.copy(alpha = if (colors.isDark) 0.17f else 0.13f)?.compositeOver(fill)
+    val iconTileSize = if (compact) 36.dp else 52.dp
     Row(
         modifier
             .width(width)
-            .heightIn(min = height ?: 0.dp)
+            .heightIn(min = height)
             .background(fill, shape)
             .openCodeHairline(shape)
-            .padding(horizontal = TranscriptMetrics.standard, vertical = 10.dp),
+            .padding(horizontal = TranscriptMetrics.standard, vertical = if (compact) 10.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp),
     ) {
         val iconSlot = if (iconBackground != null) {
-            Modifier.size(36.dp).background(iconBackground, OpenCodeShape.control)
+            Modifier.size(iconTileSize).background(iconBackground, OpenCodeShape.control)
         } else {
-            Modifier.width(28.dp)
+            Modifier.width(iconTileSize)
         }
         Box(iconSlot, contentAlignment = Alignment.Center) {
             if (isUnavailable) {
                 OpenCodeIcon("exclamationmark.triangle", contentDescription = null, tint = OpenCodeTheme.colors.secondaryText)
             } else {
-                FileTypeIcon(name, mime = mime, size = 26.dp)
+                FileTypeIcon(name, mime = mime, size = if (compact) 26.dp else 32.dp)
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 name,
-                style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium),
+                style = (if (compact) OpenCodeTextStyles.subheadline else OpenCodeTextStyles.body)
+                    .copy(fontWeight = FontWeight.Medium),
                 color = OpenCodeTheme.colors.text,
                 maxLines = 1,
                 overflow = TextOverflow.MiddleEllipsis,
@@ -163,15 +168,18 @@ fun AgentFileCards(files: List<AgentFileReference>, onOpen: (AgentFileReference)
     ) {
         items(files, key = { it.path }) { file ->
             val openDescription = stringResource(R.string.media_file_card_open_description, file.name)
+            val cardWidth = if (files.size == 1) {
+                Modifier.widthIn(max = 480.dp).fillParentMaxWidth()
+            } else {
+                Modifier
+            }
             FileAttachmentCard(
                 name = file.name,
                 mime = file.mime,
                 shape = shape,
                 surfaceColor = OpenCodeTheme.colors.userBubble,
-                width = if (files.size == 1) 260.dp else 220.dp,
                 trailingSymbolName = if (file.kind.isTimeBased) "play.fill" else "chevron.right",
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
+                modifier = cardWidth
                     // Holding drags the file out, served by the row's context; outside the clip and
                     // fill so the lifted card is the card as drawn.
                     .mediaDragSource(MediaDragPayload.AgentFile(file))
