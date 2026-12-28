@@ -120,6 +120,7 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         val navigationID: Int = 0,
         /** Home assigns a fresh value per screen move (`detailGeneration`). */
         val visit: Int = 0,
+        val goQuota: GoQuotaState = GoQuotaState.Loading,
         val isVisible: Boolean = false,
         /** What was on screen when the reader last left, until the read after their return settles it. */
         val newMessagesBaseline: Set<String>? = null,
@@ -542,6 +543,13 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
      * child actions live in the companion.
      */
     sealed interface Action {
+        data object RefreshGoQuota : Action
+        data class GoQuotaLoaded(
+            val identity: State.TaskIdentity,
+            val directory: String?,
+            val result: GoQuotaState,
+        ) : Action
+
         data class Binding(val action: BindingAction) : Action
         data object Task : Action
         data object FirstContentFrameRendered : Action
@@ -994,6 +1002,7 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         data object FamilyRefresh : CancelID
         data object Shells : CancelID
         data object Jobs : CancelID
+        data object GoQuota : CancelID
         data object Goal : CancelID
         data class SideQuestion(val id: String) : CancelID
         data object Revert : CancelID
@@ -1050,6 +1059,7 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
             SessionFeature::reduceBrowserAndBackgroundWork,
             SessionFeature::reduceJobs,
             SessionFeature::reduceGoal,
+            SessionFeature::reduceGoQuota,
             SessionFeature::reduceSideQuestions,
             SessionFeature::reduceAttachments,
             SessionFeature::reduceRequests,

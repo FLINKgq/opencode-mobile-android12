@@ -9,6 +9,7 @@ import ai.opencode.server.model.OpenCodeFormRequest
 import ai.opencode.server.model.OpenCodeFormValue
 import ai.opencode.server.model.OpenCodeGeneration
 import ai.opencode.server.model.OpenCodeGoal
+import ai.opencode.server.model.OpenCodeGoQuota
 import ai.opencode.server.model.OpenCodeJob
 import ai.opencode.server.model.OpenCodePendingRequests
 import ai.opencode.server.model.OpenCodePermissionReply
@@ -30,6 +31,17 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Duration.Companion.seconds
+
+@Serializable
+private data class UsageLimits(val go: OpenCodeGoQuota? = null)
+
+internal suspend fun requestGoQuota(server: OpenCodeServer, directory: String?): OpenCodeGoQuota? =
+    request<DataPayload<UsageLimits?>>(
+        "/api/experimental/usage/limits",
+        query = locationQuery(directory),
+        timeout = 15.seconds,
+        server = server,
+    ).data?.go
 
 /** A location-scoped read boots that location's service graph (MCP processes too) on first touch. */
 internal val LOCATION_BOOT_TIMEOUT = 60.seconds

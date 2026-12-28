@@ -183,3 +183,5 @@ their synchronous parts run immediately), caller context, dropped sends from can
 action's synchronous `Effect.send`s before other effect output (TCA's order). It still reduces
 received actions when asked rather than as they arrive (TCA reduces them on arrival); a few tests
 call `skipReceivedActions()`/`settle()` before moving a clock or opening a gate for that reason.
+
+Android divergence: the chat header puts a three-window OpenCode Go quota indicator in the former context gauge slot. The session menu remains a separate button, and Session Info still shows context usage.

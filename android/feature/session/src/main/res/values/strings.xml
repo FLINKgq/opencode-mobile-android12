@@ -339,4 +339,13 @@
     <string name="session_media_loading_earlier">Loading…</string>
     <string name="session_media_earlier_failed">Couldn’t load earlier messages. Check your connection and try again.</string>
     <string name="session_media_earlier_nothing_new">Nothing new here in the messages just loaded. Earlier ones may have more.</string>
+    <string name="session_go_quota_title">OpenCode Go limits</string>
+    <string name="session_go_quota_rolling">5 hours</string>
+    <string name="session_go_quota_weekly">Week</string>
+    <string name="session_go_quota_monthly">Month</string>
+    <string name="session_go_quota_remaining">%1$s left</string>
+    <string name="session_go_quota_resets">Resets %1$s</string>
+    <string name="session_go_quota_loading">Checking your remaining quota…</string>
+    <string name="session_go_quota_unavailable">This server did not report OpenCode Go limits.</string>
+    <string name="session_go_quota_failed">Couldn’t load your quota. Open this menu again to retry.</string>
 </resources>

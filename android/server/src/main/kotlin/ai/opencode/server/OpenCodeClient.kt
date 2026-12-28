@@ -62,6 +62,7 @@ import ai.opencode.server.live.requestSessionPage
 import ai.opencode.server.live.requestSendCommand
 import ai.opencode.server.live.requestSendDeliveredPrompt
 import ai.opencode.server.live.requestSendPrompt
+import ai.opencode.server.live.requestGoQuota
 import ai.opencode.server.live.requestServerCapabilities
 import ai.opencode.server.live.requestSessionFamily
 import ai.opencode.server.live.requestSetMCPConnected
@@ -116,6 +117,7 @@ import ai.opencode.server.model.OpenCodeSessionPageRequest
 import ai.opencode.server.model.OpenCodeSessionFamily
 import ai.opencode.server.model.OpenCodeShell
 import ai.opencode.server.model.OpenCodeGoal
+import ai.opencode.server.model.OpenCodeGoQuota
 import ai.opencode.server.model.OpenCodeJob
 import ai.opencode.server.model.OpenCodeShellOutputPage
 import ai.opencode.server.model.OpenCodeTranscriptItem
@@ -248,6 +250,7 @@ data class OpenCodeClient(
     val exportSession: suspend (server: OpenCodeServer, sessionID: String) -> ByteArray,
     val historyPage: suspend (server: OpenCodeServer, sessionID: String, cursor: String?) -> OpenCodeTranscriptPage,
     /** Settings › Developer › Server Details: MCP servers, skills, and sign-ins for the server's own location. */
+    val goQuota: suspend (server: OpenCodeServer, directory: String?) -> OpenCodeGoQuota?,
     val serverCapabilities: suspend (server: OpenCodeServer) -> OpenCodeServerCapabilities,
     val setMCPConnected: suspend (server: OpenCodeServer, name: String, connected: Boolean) -> Unit,
     /** A resource an MCP App's view reads in a session, such as the view's own HTML: its contents. */
@@ -401,6 +404,7 @@ data class OpenCodeClient(
             forkSession = ::requestForkSession,
             exportSession = ::requestExportSession,
             historyPage = ::requestHistoryPage,
+            goQuota = ::requestGoQuota,
             serverCapabilities = ::requestServerCapabilities,
             setMCPConnected = ::requestSetMCPConnected,
             mcpAppResource = ::requestMCPAppResource,
@@ -501,6 +505,7 @@ data class OpenCodeClient(
                     forkSession = { _, _ -> unimplemented("forkSession") },
                     exportSession = { _, _ -> unimplemented("exportSession") },
                     historyPage = { _, _, _ -> unimplemented("historyPage") },
+                    goQuota = { _, _ -> null },
                     serverCapabilities = { OpenCodeServerCapabilities.empty },
                     setMCPConnected = { _, _, _ -> },
                     mcpAppResource = { _, _, _, _, _ -> unimplemented("mcpAppResource") },

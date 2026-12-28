@@ -140,3 +140,5 @@ queries encoded `/` as `%2F`; transport failures recorded no failure phase
 (`DiagnosticsNetworkPhases`, found by the core `DiagnosticsRecorderTests`).
 
 Total: 321 `:server` tests (`./gradlew :server:testDebugUnitTest`; 2 skipped: opt-in live checks), all passing.
+
+Android reads OpenCode Go quota through the connected server's location-scoped experimental usage limits endpoint. An unsigned location or a workspace without Go has no meter data.
