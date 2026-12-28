@@ -15,6 +15,7 @@ import ai.opencode.feature.settings.serverdetails.OpenURLClient
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.OpenCodeServer
+import ai.opencode.server.model.OpenCodeAccount
 import ai.opencode.server.model.OpenCodeFormAnswer
 import ai.opencode.server.model.OpenCodeFormFieldType
 import ai.opencode.server.model.OpenCodeFormValue
@@ -30,6 +31,11 @@ import java.net.URI
 import java.net.URLDecoder
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+
+private val chatGPTUsageURL = URI("https://chatgpt.com/settings/usage")
+
+internal val OpenCodeIntegration.hasChatGPTSignIn: Boolean
+    get() = id == "openai" && accounts.any { it.method == OpenCodeAccount.Method.OAuth }
 
 /**
  * Settings › Connections, where the composer's `/connect` lands: the server's providers and their
@@ -179,6 +185,7 @@ class ConnectionsFeature : Reducer<ConnectionsFeature.State, ConnectionsFeature.
         data class CommandStarted(val integrationID: String, val method: Method.Command, val attemptID: String) : Action
         data class CommandPrinted(val attemptID: String, val output: String) : Action
         data object OpenBrowserTapped : Action
+        data object ChatGPTUsageTapped : Action
         /** The authorization code, or the pasted redirect address of a browser sign-in. */
         data class CodeSubmitted(val code: String) : Action
         data class PasteAccepted(val attemptID: String) : Action
@@ -288,6 +295,18 @@ class ConnectionsFeature : Reducer<ConnectionsFeature.State, ConnectionsFeature.
                 else -> null
             }
             if (url == null) Reduced(state) else Reduced(state, Effect.merge(play(Haptic.tap), open(url)))
+        }
+
+        Action.ChatGPTUsageTapped -> {
+            val sheet = state.sheet
+            val showsAccounts = (sheet?.step as? Step.Accounts)?.let { it.editing == null } == true
+            if (sheet != null && (showsAccounts || sheet.step is Step.Connected) &&
+                state.integration(sheet.integrationID)?.hasChatGPTSignIn == true
+            ) {
+                Reduced(state, Effect.merge(play(Haptic.tap), open(chatGPTUsageURL)))
+            } else {
+                Reduced(state)
+            }
         }
 
         is Action.CodeSubmitted -> codeSubmitted(state, action.code.trim())

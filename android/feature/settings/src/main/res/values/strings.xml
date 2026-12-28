@@ -164,6 +164,8 @@
     <string name="settings_connections_show_all_models">Show all %1$d</string>
     <string name="settings_connections_done">Done</string>
     <string name="settings_connections_accounts_header">Accounts</string>
+    <string name="settings_connections_chatgpt_usage">ChatGPT usage</string>
+    <string name="settings_connections_chatgpt_usage_detail">View your plan limits in the browser</string>
     <string name="settings_connections_add_account">Add Account</string>
     <string name="settings_connections_account_options">%1$s options</string>
     <string name="settings_connections_rename">Rename</string>

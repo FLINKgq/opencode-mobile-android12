@@ -67,6 +67,28 @@ class ConnectionsTests {
         credentialID = credentialID,
     )
 
+    @Test fun chatGPTUsageOpensTheOfficialDashboardOnlyForChatGPTSignIn() = runTest {
+        val apiAccount = account("openai", "OpenAI", "API key", "cred_key")
+        val apiKeyOnly = openAI.copy(accounts = listOf(apiAccount))
+        val signedIn = openAI.copy(
+            accounts = listOf(apiAccount.copy(method = OpenCodeAccount.Method.OAuth, credentialID = "cred_chatgpt")),
+        )
+        val opened = Locked(listOf<URI>())
+        val store = TestStore(State(server, integrations = listOf(apiKeyOnly), sheet = Sheet("openai", Step.Accounts())), ConnectionsFeature(), this) {
+            this[HapticsClient] = HapticsRecorder().client
+            this[OpenURLClient] = OpenURLClient { url -> opened.update { it + url } }
+        }
+
+        store.send(Action.ChatGPTUsageTapped)
+        store.finish()
+        assertTrue(opened.value.isEmpty())
+
+        store.send(Action.Loaded(listOf(signedIn))) { it.copy(integrations = listOf(signedIn)) }
+        store.send(Action.ChatGPTUsageTapped)
+        store.finish()
+        assertEquals(listOf(URI("https://chatgpt.com/settings/usage")), opened.value)
+    }
+
     @Test fun savingAPIKeyRefreshesListAndNotifiesModelRefresh() = runTest {
         val submitted = Locked(listOf<Pair<String, String>>())
         val haptics = HapticsRecorder()

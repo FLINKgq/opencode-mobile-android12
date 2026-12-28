@@ -167,6 +167,8 @@
     <string name="settings_connections_show_all_models">Показать все %1$d</string>
     <string name="settings_connections_done">Готово</string>
     <string name="settings_connections_accounts_header">Аккаунты</string>
+    <string name="settings_connections_chatgpt_usage">Лимиты ChatGPT</string>
+    <string name="settings_connections_chatgpt_usage_detail">Посмотреть лимиты подписки в браузере</string>
     <string name="settings_connections_add_account">Добавить аккаунт</string>
     <string name="settings_connections_account_options">Параметры %1$s</string>
     <string name="settings_connections_rename">Переименовать</string>

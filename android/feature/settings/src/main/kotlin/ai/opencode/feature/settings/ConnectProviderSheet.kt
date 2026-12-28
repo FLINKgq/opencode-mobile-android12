@@ -271,6 +271,7 @@ private fun AccountsStep(state: ConnectionsFeature.State, integration: OpenCodeI
                 }
             }
             ErrorLine(step.error)
+            if (integration.hasChatGPTSignIn) ChatGPTUsageRow(send)
             if (integration.methods.isNotEmpty() && accounts.none { it.identity != null }) {
                 OpenCodeSecondaryButton(
                     stringResource(R.string.settings_connections_add_account),
@@ -615,8 +616,23 @@ private fun CommandStep(step: Step.Command, send: (Action) -> Unit) {
 private const val modelsShownAtFirst = 6
 
 @Composable
+private fun ChatGPTUsageRow(send: (Action) -> Unit) {
+    Card {
+        SettingsRowFrame(onClick = { send(Action.ChatGPTUsageTapped) }) {
+            SettingsRowText(
+                stringResource(R.string.settings_connections_chatgpt_usage),
+                stringResource(R.string.settings_connections_chatgpt_usage_detail),
+                Modifier.weight(1f),
+            )
+            OpenCodeIcon(SFSymbol.ArrowUpRightSquare, contentDescription = null, size = 18.dp, tint = OpenCodeTheme.colors.secondaryText)
+        }
+    }
+}
+
+@Composable
 private fun ConnectedStep(state: ConnectionsFeature.State, integration: OpenCodeIntegration, step: Step.Connected, send: (Action) -> Unit) {
     StatusLine(SFSymbol.CheckmarkCircleFill, SettingsTint.Green.color(), stringResource(R.string.settings_connections_connected_title, integration.name))
+    if (integration.hasChatGPTSignIn) ChatGPTUsageRow(send)
     val models = step.models
     if (models == null) {
         Waiting(stringResource(R.string.settings_connections_loading_models))
