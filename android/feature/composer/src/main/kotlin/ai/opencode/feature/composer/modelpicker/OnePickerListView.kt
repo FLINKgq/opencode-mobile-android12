@@ -395,6 +395,7 @@ private fun OnePickerRowCell(item: OnePickerRowItem, actions: OnePickerListActio
                         OnePickerProviderMark(
                             item.model.providerID,
                             canonical = item.model.canonicalProviderID,
+                            modelID = item.model.id,
                             size = 20.dp,
                             tint = if (item.isCurrent) colors.text else colors.secondaryText,
                         )

@@ -115,6 +115,15 @@ class OnePickerTests {
         assertEquals("M", OnePickerProviderMark.fallbackInitial("meridian"))
     }
 
+    @Test
+    fun modelFamilyMarksTakePrecedenceOverGatewayMarks() {
+        assertEquals("provider-deepseek", OnePickerProviderMark.resolvedAssetName("opencode-go", null, "deepseek-v4.1-flash"))
+        assertEquals("provider-kimi-for-coding", OnePickerProviderMark.resolvedAssetName("opencode-go", null, "kimi-k3.2-flash"))
+        assertEquals("provider-zai", OnePickerProviderMark.resolvedAssetName("opencode-go", null, "z-ai/glm-5.3"))
+        assertEquals("provider-alibaba", OnePickerProviderMark.resolvedAssetName("openrouter", null, "qwen/qwen3.5-flash"))
+        assertEquals("provider-opencode-go", OnePickerProviderMark.resolvedAssetName("opencode-go", null, "unknown-model"))
+    }
+
     // 120 Hz motion audit.
 
     @Test

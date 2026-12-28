@@ -156,6 +156,7 @@ fun OnePickerChip(
                         OnePickerProviderMark(
                             providerID = state.currentModel?.providerID ?: "opencode",
                             canonical = model?.canonicalProviderID,
+                            modelID = state.currentModel?.id ?: model?.id,
                             size = 15.dp,
                             tint = OpenCodeTheme.colors.secondaryText,
                         )
@@ -204,7 +205,7 @@ object OnePickerChip {
             id = state.currentModel?.let { "${it.providerID}/${it.id}" } ?: "none",
             shortName = state.currentModelShortName,
             icon = (state.currentModel?.providerID ?: "opencode").let { providerID ->
-                OnePickerProviderMark.resolvedAssetName(providerID, state.currentModelInfo?.canonicalProviderID)
+                OnePickerProviderMark.resolvedAssetName(providerID, state.currentModelInfo?.canonicalProviderID, state.currentModel?.id)
                     ?: "fallback:${OnePickerProviderMark.fallbackInitial(providerID)}"
             },
         )

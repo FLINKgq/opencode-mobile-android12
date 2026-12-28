@@ -107,11 +107,34 @@ object OnePickerTiming {
 }
 
 /**
- * The provider's real monochrome mark (`provider-<id>` in [BrandAssets]) when there is one, or a
+ * The model family's or provider's monochrome mark (`provider-<id>` in [BrandAssets]), or a
  * filled rounded-square monogram with the bold initial knocked out, for unknown or custom local
  * providers.
  */
 object OnePickerProviderMark {
+    private val modelFamilyAssets = mapOf(
+        "deepseek" to "deepseek",
+        "kimi" to "kimi-for-coding",
+        "moonshot" to "moonshotai",
+        "glm" to "zai",
+        "claude" to "anthropic",
+        "gpt" to "openai",
+        "o1" to "openai",
+        "o3" to "openai",
+        "o4" to "openai",
+        "gemini" to "google",
+        "gemma" to "google",
+        "grok" to "xai",
+        "qwen" to "alibaba",
+        "minimax" to "minimax",
+        "mistral" to "mistral",
+        "devstral" to "mistral",
+        "codestral" to "mistral",
+        "llama" to "llama",
+        "mimo" to "xiaomi",
+        "step" to "stepfun",
+    )
+
     private val assetAliases: Map<String, String> = mapOf(
         "ollama" to "ollama-cloud",
         "bedrock" to "amazon-bedrock",
@@ -127,7 +150,18 @@ object OnePickerProviderMark {
      * A real asset name, or null when the provider is unknown, so callers draw the filled fallback
      * instead of the stroked `provider-synthetic` sparkles.
      */
-    fun resolvedAssetName(providerID: String, canonical: String?, exists: (String) -> Boolean = BrandAssets::exists): String? {
+    fun resolvedAssetName(
+        providerID: String,
+        canonical: String?,
+        modelID: String? = null,
+        exists: (String) -> Boolean = BrandAssets::exists,
+    ): String? {
+        val familyToken = modelID.orEmpty().substringAfterLast('/').lowercase().takeWhile { it.isLetterOrDigit() }
+        val familyAsset = modelFamilyAssets[familyToken] ?: modelFamilyAssets[familyToken.takeWhile { it.isLetter() }]
+        familyAsset?.let { asset ->
+            val name = "provider-$asset"
+            if (exists(name)) return name
+        }
         val stripped = if (providerID.startsWith("console-")) providerID.drop(8) else null
         val expanded = buildList {
             for (item in listOfNotNull(providerID, canonical, stripped)) {
@@ -157,8 +191,9 @@ fun OnePickerProviderMark(
     canonical: String? = null,
     size: Dp = 20.dp,
     tint: Color = Color.Unspecified,
+    modelID: String? = null,
 ) {
-    val asset = remember(providerID, canonical) { OnePickerProviderMark.resolvedAssetName(providerID, canonical) }
+    val asset = remember(providerID, canonical, modelID) { OnePickerProviderMark.resolvedAssetName(providerID, canonical, modelID) }
     if (asset != null) {
         TemplateAssetImage(asset, modifier.size(size), tint)
         return
