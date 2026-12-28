@@ -209,4 +209,8 @@
     <string name="composer_model_list_full_description">Full</string>
     <string name="composer_model_list_half_description">Half</string>
     <string name="composer_model_favorite_description">Favorite</string>
+    <string name="composer_whisper_required_android_12">Download Whisper Small in Settings → Voice to use dictation on Android 12.</string>
+    <string name="composer_whisper_failed">Couldn’t recognize speech with Whisper.</string>
+    <string name="composer_whisper_too_long">Offline dictation supports up to two minutes per recording.</string>
+    <string name="composer_whisper_timeout">Whisper took too long. Try a shorter recording.</string>
 </resources>

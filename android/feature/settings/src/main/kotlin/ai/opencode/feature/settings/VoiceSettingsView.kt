@@ -148,8 +148,39 @@ fun VoiceSettingsView(store: SettingsStore) {
     val callSetupHeader = stringResource(R.string.settings_voice_call_setup_header)
     val callsHeader = stringResource(R.string.settings_voice_calls_header)
     val raiseToTalkHint = stringResource(R.string.settings_voice_raise_to_talk_hint)
+    val offlineDictation by remember { shared(VoiceSharedKeys.offlineDictation).flow }.collectAsState()
+    val whisperInfo = stringResource(
+        if (state.whisperError) R.string.settings_whisper_error else R.string.settings_whisper_hint,
+    )
 
     SettingsPageScaffold(title = stringResource(R.string.settings_voice_title), store = store) {
+        if (state.whisperSupported) {
+            settingsSection(key = "offline-dictation", footer = footerText(whisperInfo)) {
+                val progress = state.whisperProgress
+                when {
+                    progress != null -> SettingsButtonRow(
+                        stringResource(R.string.settings_whisper_cancel, progress),
+                        onClick = { voice.send(VoiceSettingsFeature.Action.WhisperCancel) },
+                    )
+                    state.whisperInstalled -> Column {
+                        SettingsToggleRow(
+                            stringResource(R.string.settings_whisper_title),
+                            checked = offlineDictation,
+                            onCheckedChange = { voice.send(VoiceSettingsFeature.Action.WhisperEnabled(it)) },
+                        )
+                        SettingsButtonRow(
+                            stringResource(R.string.settings_whisper_remove),
+                            onClick = { voice.send(VoiceSettingsFeature.Action.WhisperRemove) },
+                            destructive = true,
+                        )
+                    }
+                    else -> SettingsButtonRow(
+                        stringResource(R.string.settings_whisper_download),
+                        onClick = { voice.send(VoiceSettingsFeature.Action.WhisperDownload) },
+                    )
+                }
+            }
+        }
         item(key = "scope") {
             ai.opencode.feature.voice.DotScopeView(
                 mode = ai.opencode.feature.voice.DotScopeMode.Preview(active = state.voiceModeEnabled),

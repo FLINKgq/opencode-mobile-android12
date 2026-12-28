@@ -331,4 +331,10 @@
     <string name="settings_pairing_point_camera">Наведите камеру на QR-код</string>
     <string name="settings_pairing_paste_link">Вставить ссылку сопряжения</string>
     <string name="settings_pairing_computer_hint">На компьютере откройте настройки OpenCode → Сопряжение или выполните %1$s в терминале.</string>
+    <string name="settings_whisper_title">Офлайн-диктовка</string>
+    <string name="settings_whisper_hint">Whisper Small распознаёт речь на телефоне. Когда вы закончите запись, текст появится в черновике.</string>
+    <string name="settings_whisper_error">Не удалось обновить модель Whisper. Проверьте подключение и свободное место, затем попробуйте ещё раз.</string>
+    <string name="settings_whisper_download">Скачать Whisper Small · 466 МиБ</string>
+    <string name="settings_whisper_cancel">Загрузка %1$d%% · Отменить</string>
+    <string name="settings_whisper_remove">Удалить модель Whisper</string>
 </resources>

@@ -1,5 +1,6 @@
 package ai.opencode.feature.composer
 
+import ai.opencode.core.strings.localized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,7 @@ class LiveDictation(
 
         /** The model load this press took, until its model is in hand. */
         var load: Deferred<DictationModel>? = null
+        var offline = false
         var results: Job? = null
         var hasWords = false
         var isReleased = false
@@ -119,6 +121,7 @@ class LiveDictation(
      * the audio: this runs on every session switch, and a voice call may own it then.
      */
     suspend fun prepare() = withContext(actor) {
+        if (engine.offlineModel() != null) return@withContext
         val locale = Locale.getDefault().toLanguageTag()
         if (prepareUnsupportedLocale == locale) return@withContext
         try {
@@ -284,8 +287,10 @@ class LiveDictation(
     private suspend fun recognize(recording: Recording) {
         // Cancelled before it took a model: the next press takes it.
         if (recording.input.isDiscarded) return deliver(recording)
-        val load = pressModel()
-        warm = null
+        val offline = engine.offlineModel()
+        recording.offline = offline != null
+        val load = if (offline == null) pressModel() else scope.async { WhisperDictation(offline).model() }
+        if (offline == null) warm = null
         recording.load = load
         try {
             val model = load.await()
@@ -337,7 +342,7 @@ class LiveDictation(
     private fun handBack(recording: Recording) {
         val load = recording.load ?: return
         recording.load = null
-        if (warm == null) keepWarm(load)
+        if (recording.offline) load.cancel() else if (warm == null) keepWarm(load)
     }
 
     /** Ends [recording]'s stream; a failure means no hold after it. */
@@ -407,7 +412,8 @@ class LiveDictation(
         try {
             // Android's speech service can hang during install as well as during
             // recognition. Both share one deadline starting at Stop.
-            val finished = withTimeoutOrNull(FINISH_TIMEOUT) {
+            val timeout = if (recording.offline || engine.offlineModel() != null) 180.seconds else FINISH_TIMEOUT
+            val finished = withTimeoutOrNull(timeout) {
                 recording.stopCapture()
                 // A model still loading gets everything heard so far.
                 recording.input.end()
@@ -417,7 +423,12 @@ class LiveDictation(
                 true
             }
             if (finished == null && !recording.isReleased) {
-                deliver(recording, DictationError.LocaleUnsupported())
+                val error = if (recording.offline) {
+                    IllegalStateException(localized(R.string.composer_whisper_timeout))
+                } else {
+                    DictationError.LocaleUnsupported()
+                }
+                deliver(recording, error)
                 recording.load?.cancel()
                 recording.load = null // Don't hand the timed-out load to another press.
                 recording.recognition?.cancel()
@@ -454,7 +465,7 @@ class LiveDictation(
         engine.releaseSession(end, recording.sessionToken)
         // The next press starts warm. A load this press took and never used goes
         // back at once, so a press now joins it rather than preparing a second model.
-        if (recording.load != null) handBack(recording) else warmModel(install = false)
+        if (recording.load != null) handBack(recording) else if (!recording.offline) warmModel(install = false)
     }
 
     private companion object {

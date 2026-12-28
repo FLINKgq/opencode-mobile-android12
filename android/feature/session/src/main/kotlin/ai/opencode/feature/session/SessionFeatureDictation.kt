@@ -2,6 +2,7 @@ package ai.opencode.feature.session
 
 import ai.opencode.feature.composer.DraftState
 import ai.opencode.core.haptics.Haptic
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.Effect
 import ai.opencode.core.store.Reduced
 import ai.opencode.core.store.map
@@ -10,6 +11,7 @@ import ai.opencode.feature.session.SessionFeature.CancelID
 import ai.opencode.feature.session.SessionFeature.State
 import ai.opencode.feature.composer.DictationFeature
 import ai.opencode.feature.composer.DictationHoldRelease
+import ai.opencode.feature.voice.VoiceSharedKeys
 import ai.opencode.server.model.OpenCodeDelivery
 import ai.opencode.server.model.OpenCodeOutgoingAttachment
 
@@ -140,7 +142,8 @@ private fun SessionFeature.micPressReleased(state: State): Reduced<State, Action
     }
     if (state.dictationPhase != DictationFeature.Phase.Recording) return Reduced(state)
     haptics.play(Haptic.tap)
-    return finishDictation(state, send = OpenCodeDelivery.Steer)
+    val delivery = if (shared(VoiceSharedKeys.offlineDictation).value) null else OpenCodeDelivery.Steer
+    return finishDictation(state, send = delivery)
 }
 
 private fun SessionFeature.sceneEnteredBackground(state: State): Reduced<State, Action> {

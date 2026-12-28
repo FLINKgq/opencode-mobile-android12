@@ -12,6 +12,9 @@ import ai.opencode.core.sharing.SharedKey
  * `:core`'s `SharedKeys`.
  */
 object VoiceSharedKeys {
+    /** Offline transcription for the composer microphone. */
+    val offlineDictation = SharedKey.appStorage("offline-dictation", false)
+
     /** Voice engine for new calls. Defaults to GPT-Live, including for users upgrading from builds that only had Realtime. */
     val voiceEngine = SharedKey.appStorage("voice-engine", VoiceEngine.gptLive)
 

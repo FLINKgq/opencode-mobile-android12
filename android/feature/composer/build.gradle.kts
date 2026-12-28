@@ -4,6 +4,18 @@ plugins {
 
 android {
     namespace = "ai.opencode.feature.composer"
+    ndkVersion = "28.2.13676358"
+    defaultConfig {
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
     // Robolectric resolves the Material Symbol drawables (ComposerFileChipTests measures the chip).
     testOptions.unitTests.isIncludeAndroidResources = true
 }

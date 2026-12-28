@@ -331,4 +331,10 @@
     <string name="settings_pairing_point_camera">Point your camera at the QR code</string>
     <string name="settings_pairing_paste_link">Paste Pairing Link</string>
     <string name="settings_pairing_computer_hint">On your computer, open OpenCode’s Settings → Pairing, or run %1$s in a terminal.</string>
+    <string name="settings_whisper_title">Offline Dictation</string>
+    <string name="settings_whisper_hint">Whisper Small recognizes speech on this phone. It inserts text into the draft after you stop recording.</string>
+    <string name="settings_whisper_error">Couldn’t update the Whisper model. Check your connection and free space, then try again.</string>
+    <string name="settings_whisper_download">Download Whisper Small · 466 MiB</string>
+    <string name="settings_whisper_cancel">Downloading %1$d%% · Cancel</string>
+    <string name="settings_whisper_remove">Remove Whisper Model</string>
 </resources>
