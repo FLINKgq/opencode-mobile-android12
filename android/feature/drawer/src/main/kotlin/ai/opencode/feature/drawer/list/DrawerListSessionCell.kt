@@ -401,23 +401,16 @@ fun DrawerListSessionCell(
                         .padding(start = DrawerMetrics.textInset, end = DrawerMetrics.trailingInset + closeInset),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // The check takes the project tile's place while the drawer selects.
-                    val side = DrawerListProjectTile.side(DrawerTunables.projectIconSize, density.fontScale)
+                    val iconSize = 20.dp
+                    val leadWidth = iconSize + DrawerTunables.projectIconGap
                     SelectionLead(
                         checked = row.checked,
-                        restWidth = if (row.project != null) side + DrawerTunables.projectIconGap else 0.dp,
-                        selectWidth = side + DrawerTunables.projectIconGap,
-                        checkSize = 20.dp,
+                        restWidth = leadWidth,
+                        selectWidth = leadWidth,
+                        checkSize = iconSize,
                     ) {
-                        if (row.project != null) {
-                            DrawerListProjectTile(
-                                project = row.project,
-                                server = row.server,
-                                muted = row.muted,
-                                side = side,
-                                increasedContrast = row.increasedContrast,
-                                reducedMotion = row.reducedMotion,
-                            )
+                        Box(Modifier.size(iconSize), contentAlignment = Alignment.Center) {
+                            OpenCodeIcon(SFSymbol.BubbleLeft, contentDescription = null, size = 17.dp, tint = colors.secondaryText)
                         }
                     }
                     DrawerListTitleView(
