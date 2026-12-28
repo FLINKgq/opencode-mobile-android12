@@ -16,6 +16,7 @@ import ai.opencode.core.motion.MotionRole
 import ai.opencode.core.motion.MotionTransition
 import ai.opencode.core.motion.motionPressEffect
 import ai.opencode.core.motion.rememberReduceMotion
+import ai.opencode.core.ui.FileTypeIcon
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconButton
 import ai.opencode.core.ui.OpenCodeIconButtonStyle
@@ -484,12 +485,7 @@ private fun ShareItemsPreview(state: ShareModel.State, modifier: Modifier) {
             for (file in state.files) {
                 Card(Modifier.semantics(mergeDescendants = true) {}) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OpenCodeIcon(
-                            AttachmentFileType.symbolName(file.name, file.mime),
-                            contentDescription = null,
-                            size = OpenCodeIconSize.large,
-                            tint = colors.secondaryText,
-                        )
+                        FileTypeIcon(file.name, mime = file.mime, size = OpenCodeIconSize.large)
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(file.name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, style = OpenCodeTextStyles.body)
                             Text(

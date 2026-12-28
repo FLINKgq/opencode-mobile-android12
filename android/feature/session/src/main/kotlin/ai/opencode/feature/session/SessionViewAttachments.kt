@@ -734,7 +734,7 @@ fun PendingAttachmentsRow(
                     ) {
                         FileAttachmentCard(
                             name = name,
-                            symbolName = AttachmentFileType.symbolName(fileName, attachment.mime),
+                            mime = attachment.mime,
                             width = ComposerFileChip.width,
                             height = ComposerFileChip.height,
                             modifier = Modifier

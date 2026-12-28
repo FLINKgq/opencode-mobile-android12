@@ -81,7 +81,7 @@ fun ComposerFileChip(
     val action = if (retries) onRetry else open
     FileAttachmentCard(
         name = file.name,
-        symbolName = AttachmentFileType.symbolName(file.name, file.mime),
+        mime = file.mime,
         width = ComposerFileChip.width,
         height = ComposerFileChip.height,
         detailLines = if (file.isFailed) 2 else 1,

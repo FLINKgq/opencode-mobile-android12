@@ -109,7 +109,7 @@ private fun FileChip(file: OpenCodeTranscriptFile, onOpen: ((AgentFileReference)
     val openFileLabel = stringResource(R.string.transcript_file_open_click_label)
     FileAttachmentCard(
         name = file.name,
-        symbolName = AttachmentFileType.symbolName(file.name, file.mime),
+        mime = file.mime,
         modifier = Modifier
             .then(
                 if (ref != null && open != null) {

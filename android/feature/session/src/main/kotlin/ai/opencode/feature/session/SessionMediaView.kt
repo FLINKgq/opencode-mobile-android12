@@ -4,6 +4,7 @@ import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.store.StoreOf
 import ai.opencode.core.store.observe
+import ai.opencode.core.ui.FileTypeIcon
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconSize
 import ai.opencode.core.ui.OpenCodeRadius
@@ -559,9 +560,8 @@ private fun SessionMediaTile(
                 OpenCodeIcon("waveform", contentDescription = null, size = 36.dp, tint = OpenCodeTheme.colors.link)
                 Text(title, style = OpenCodeTextStyles.caption2, color = OpenCodeTheme.colors.secondaryText, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
             }
-            else -> OpenCodeIcon(
-                SessionMedia.symbolName(content), contentDescription = null, size = OpenCodeIconSize.medium,
-                tint = OpenCodeTheme.colors.tertiaryText, modifier = Modifier.align(Alignment.Center),
+            else -> SessionMediaTypeIcon(
+                content, size = 36.dp, tint = OpenCodeTheme.colors.tertiaryText, modifier = Modifier.align(Alignment.Center),
             )
         }
         when {
@@ -772,7 +772,7 @@ private fun SessionMediaCard(
                     contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
                 )
                 frame != null -> Image(remember(frame) { frame.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else -> OpenCodeIcon(SessionMedia.symbolName(content), contentDescription = null, size = OpenCodeIconSize.medium, tint = OpenCodeTheme.colors.secondaryText)
+                else -> SessionMediaTypeIcon(content, size = OpenCodeIconSize.medium, tint = OpenCodeTheme.colors.secondaryText)
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -822,5 +822,14 @@ private fun SessionMediaEmpty(filter: SessionMedia.Filter, hasEarlier: Boolean) 
         )
         Text(stringResource(title), style = OpenCodeTextStyles.headline, color = OpenCodeTheme.colors.text, textAlign = TextAlign.Center)
         Text(stringResource(message), style = OpenCodeTextStyles.subheadline, color = OpenCodeTheme.colors.secondaryText, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun SessionMediaTypeIcon(content: SessionMedia.Content, size: Dp, tint: Color, modifier: Modifier = Modifier) {
+    if (content is SessionMedia.Content.File) {
+        FileTypeIcon(content.name, modifier, mime = content.mime, size = size)
+    } else {
+        OpenCodeIcon(SessionMedia.symbolName(content), contentDescription = null, modifier = modifier, size = size, tint = tint)
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.draw.drawBehind
 import ai.opencode.core.sharing.TranscriptVerbosity
+import ai.opencode.core.ui.FileTypeIcon
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconSize
 import ai.opencode.core.ui.OpenCodeShape
@@ -740,7 +741,7 @@ private fun ToolBody(entry: TranscriptEntry, id: String, call: OpenCodeToolCall,
             ) {
                 val name = file.name
                 val style = OpenCodeTextStyles.footnote.copy(fontWeight = FontWeight.Medium)
-                OpenCodeIcon(file.symbolName, contentDescription = null, size = OpenCodeIconSize.small, tint = colors.secondaryText)
+                FileTypeIcon(file.name, mime = file.mime, size = OpenCodeIconSize.small)
                 Text(stringResource(R.string.transcript_open_named, name), Modifier.weight(1f), style = style, color = colors.text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                 OpenCodeIcon("chevron.right", contentDescription = null, size = 14.dp, tint = colors.tertiaryText)
             }

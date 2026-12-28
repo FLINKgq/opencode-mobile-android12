@@ -1,7 +1,7 @@
 package ai.opencode.feature.media
 
+import ai.opencode.core.ui.FileTypeIcon
 import ai.opencode.core.ui.OpenCodeIcon
-import ai.opencode.core.ui.OpenCodeIconSize
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.drawerPanHorizontalScroller
@@ -49,13 +49,14 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The two-line file card desktop uses for attachments (session-ui `AttachmentCard`): the name above
- * a type label, here with a type glyph. [symbolName] is an SF Symbol name.
+ * a type label and the matching file icon.
  */
 @Composable
 fun FileAttachmentCard(
     name: String,
-    symbolName: String,
+    mime: String?,
     modifier: Modifier = Modifier,
+    isUnavailable: Boolean = false,
     width: Dp = 200.dp,
     height: Dp? = null,
     detailLines: Int = 1,
@@ -72,7 +73,11 @@ fun FileAttachmentCard(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-            OpenCodeIcon(symbolName, contentDescription = null, size = OpenCodeIconSize.medium, tint = OpenCodeTheme.colors.secondaryText)
+            if (isUnavailable) {
+                OpenCodeIcon("exclamationmark.triangle", contentDescription = null, tint = OpenCodeTheme.colors.secondaryText)
+            } else {
+                FileTypeIcon(name, mime = mime, size = 26.dp)
+            }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -127,7 +132,7 @@ fun AgentFileCards(files: List<AgentFileReference>, onOpen: (AgentFileReference)
             val openDescription = stringResource(R.string.media_file_card_open_description, file.name)
             FileAttachmentCard(
                 name = file.name,
-                symbolName = file.symbolName,
+                mime = file.mime,
                 width = if (files.size == 1) 260.dp else 220.dp,
                 trailingSymbolName = if (file.kind.isTimeBased) "play.fill" else "chevron.right",
                 modifier = Modifier

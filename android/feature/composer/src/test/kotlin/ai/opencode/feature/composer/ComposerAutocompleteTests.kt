@@ -1,5 +1,6 @@
 package ai.opencode.feature.composer
 
+import ai.opencode.core.ui.fileTypeIconName
 import ai.opencode.core.dependencies.Clock
 import ai.opencode.core.dependencies.TestClock
 import ai.opencode.core.dependencies.UuidClient
@@ -277,10 +278,10 @@ class ComposerAutocompleteTests {
     }
 
     @Test fun fileMentionsPreferExactNamesThenTheLongestSuffix() {
-        assertEquals("nodejs", mentionFileIcon("package.json"))
-        assertEquals("test-ts", mentionFileIcon("review.test.ts"))
-        assertEquals("typescript", mentionFileIcon("review.TS"))
-        assertEquals("document", mentionFileIcon("unknown.xyz123"))
+        assertEquals("nodejs", fileTypeIconName("package.json"))
+        assertEquals("test-ts", fileTypeIconName("review.test.ts"))
+        assertEquals("typescript", fileTypeIconName("review.TS"))
+        assertEquals("document", fileTypeIconName("unknown.xyz123"))
     }
 
     @Test fun choosingAFolderKeepsTheSlashAndSendsItsPath() {

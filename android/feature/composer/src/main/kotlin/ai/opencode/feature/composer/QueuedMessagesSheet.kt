@@ -3,16 +3,15 @@ package ai.opencode.feature.composer
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.OpenCodeSheetHandle
-import ai.opencode.core.files.AttachmentFileType
 import ai.opencode.core.motion.Motion
 import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.motion.rememberReduceMotion
+import ai.opencode.core.ui.FileTypeIcon
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconSize
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
-import ai.opencode.core.ui.sfSymbol
 import ai.opencode.feature.media.CachedImage
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.OpenCodeQueuedInput
@@ -458,7 +457,7 @@ private fun QueuedAttachments(input: OpenCodeQueuedInput, server: OpenCodeServer
                 }
             }
         }
-        for (file in files) QueuedChip(file.name, AttachmentFileType.symbolName(file.name, file.mime))
+        for (file in files) QueuedChip(file.name, file.name, file.mime)
         // Inline files: a PDF, or a long paste with its length.
         for (file in inline) {
             val pasted = file.pasted
@@ -468,21 +467,26 @@ private fun QueuedAttachments(input: OpenCodeQueuedInput, server: OpenCodeServer
                     pasted != null -> "${file.name} · ${pasted.length}"
                     else -> file.name
                 },
-                if (pasted == null) file.symbolName else "doc.plaintext",
+                filename = file.name,
+                mime = file.mime,
+                statusSymbol = when {
+                    file.isUnavailable -> "exclamationmark.triangle"
+                    pasted != null -> "doc.plaintext"
+                    else -> null
+                },
             )
         }
     }
 }
 
 @Composable
-private fun QueuedChip(title: String, symbolName: String) {
+private fun QueuedChip(title: String, filename: String, mime: String?, statusSymbol: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        androidx.compose.material3.Icon(
-            painter = androidx.compose.ui.res.painterResource(sfSymbol(symbolName)),
-            contentDescription = null,
-            tint = OpenCodeTheme.colors.secondaryText,
-            modifier = Modifier.size(OpenCodeIconSize.small),
-        )
+        if (statusSymbol == null) {
+            FileTypeIcon(filename, mime = mime, size = OpenCodeIconSize.small)
+        } else {
+            OpenCodeIcon(statusSymbol, contentDescription = null, size = OpenCodeIconSize.small, tint = OpenCodeTheme.colors.secondaryText)
+        }
         Text(
             title,
             style = OpenCodeTextStyles.subheadline,

@@ -6,6 +6,7 @@ import ai.opencode.core.strings.localized
 import ai.opencode.core.strings.localizedPlural
 import ai.opencode.core.ui.AppearanceColorScheme
 import ai.opencode.core.ui.OpenCodeContentUnavailable
+import ai.opencode.core.ui.FileTypeIcon
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodePrimaryButton
 import ai.opencode.core.ui.OpenCodeTextStyles
@@ -168,7 +169,7 @@ internal fun AgentFilePage(
 
 @Composable
 private fun FileGlyph(reference: AgentFileReference) {
-    OpenCodeIcon(reference.symbolName, contentDescription = null, size = 44.dp, tint = OpenCodeTheme.colors.secondaryText)
+    FileTypeIcon(reference.name, mime = reference.mime, size = 44.dp)
 }
 
 @Composable

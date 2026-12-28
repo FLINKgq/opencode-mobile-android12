@@ -291,13 +291,13 @@ internal fun TranscriptMediaFileChip(file: OpenCodeTranscriptFile, corners: User
         PastedTextCard(file.id, loaded.first, loaded.second, corners)
         return
     }
-    val symbol = if (isUnavailable) "exclamationmark.triangle" else file.symbolName
     val label = if (isUnavailable) stringResource(R.string.transcript_media_unavailable) else file.typeLabel
     val attachedFileDescription = stringResource(R.string.transcript_attached_file_description, file.name)
     val shape = corners.shape(TranscriptMetrics.cardCornerRadius)
     FileAttachmentCard(
         name = file.name,
-        symbolName = symbol,
+        mime = file.mime,
+        isUnavailable = isUnavailable,
         modifier = Modifier
             .clip(shape)
             .background(cardFill(), shape)
