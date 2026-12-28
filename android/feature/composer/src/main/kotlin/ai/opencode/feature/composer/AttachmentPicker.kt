@@ -79,7 +79,6 @@ object AttachmentPickerButton {
 }
 
 /**
- * @param menu the attachment menu, anchored to the button.
  * @param glyphOffset moves the glyph's ink inside the target (the composer lines its + up with
  *   the placeholder's leading edge); the target stays put. Dp.
  */
@@ -92,7 +91,6 @@ fun AttachmentPickerButton(
     dictation: AttachmentPickerButton.Dictation? = null,
     onCancelDictation: () -> Unit = {},
     glyphOffset: Float = 0f,
-    menu: @Composable () -> Unit = {},
 ) {
     val reduceMotion = rememberReduceMotion()
     val density = LocalDensity.current
@@ -218,7 +216,6 @@ fun AttachmentPickerButton(
                 }
             }
         }
-        menu()
     }
 }
 

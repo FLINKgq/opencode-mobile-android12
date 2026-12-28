@@ -180,7 +180,6 @@ private fun SessionComposerEnv.AttachmentButton() {
         // Its ink as far from the surface's leading edge as from its top; the expanded text inset starts on the same line.
         glyphOffset = ComposerTunables.plusInkOffset,
         modifier = if (menu != null) Modifier.accessibilityFocusTarget(menu.plusButton) else Modifier,
-        menu = host.attachmentDropdown,
     )
 }
 

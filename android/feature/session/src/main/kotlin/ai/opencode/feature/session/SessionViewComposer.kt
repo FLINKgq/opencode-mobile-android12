@@ -283,8 +283,6 @@ class SessionComposerHost {
     val fieldLink = ai.opencode.feature.composer.ComposerFieldLink()
     /** The composer's frame (root px). */
     val attachmentAnchors = AttachmentMenuAnchors()
-    /** The + menu, drawn hanging from the + button; set by the screen's attachment menu. */
-    var attachmentDropdown: @Composable () -> Unit by mutableStateOf({})
     /** iOS `closeAttachmentMenu`: a request docking closes the menu. */
     var closeAttachmentMenu: () -> Unit = {}
     /**

@@ -4,7 +4,6 @@ package ai.opencode.feature.session
 
 import ai.opencode.core.strings.localized
 import ai.opencode.core.R as CoreR
-import ai.opencode.core.ui.OpenCodeButtonMenu
 import ai.opencode.core.ui.OpenCodeContentUnavailable
 import ai.opencode.core.ui.inContainer
 import ai.opencode.feature.composer.composerWindowTouches
@@ -57,14 +56,7 @@ import ai.opencode.feature.voice.floatingCallComposerColumn
 import ai.opencode.feature.voice.holdsClientToolCard
 import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeShell
-import androidx.activity.compose.BackHandler
-import androidx.compose.ui.platform.LocalView
 import ai.opencode.feature.composer.EscapeHandler
-import ai.opencode.core.ui.accessibilityFocusTarget
-import ai.opencode.core.ui.AccessibilityFocusTarget
-import androidx.compose.ui.platform.testTag
-import androidx.compose.runtime.mutableLongStateOf
-import android.os.SystemClock
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -617,15 +609,6 @@ private fun Modifier.orbClearancePadding(host: SessionComposerHost): Modifier = 
     layout(placeable.width, height) { placeable.place(0, top) }
 }
 
-/**
- * The + menu (iOS `attachmentMenuOverlay`, `toggleAttachmentMenu` and `chooseAttachment`) and what
- * it opens: Photos (the system photo picker), Files (the system document picker), Location (one at
- * a time), Camera (when the device has one, the composer's full-screen [AttachmentCameraView]) and
- * Paste (while the clipboard holds an image, checked as the menu opens). The menu is a dropdown
- * hanging from the + ([SessionAttachmentDropdown]). It doesn't take focus, so the keyboard stays up
- * while it's open; choosing a picker gives the keyboard up, which returns once something is
- * attached if the field had it.
- */
 @Composable
 private fun SessionAttachmentMenu(
     store: StoreOf<State, Action>,
@@ -638,7 +621,6 @@ private fun SessionAttachmentMenu(
     val pasteboard = remember { dependency(ai.opencode.core.dependencies.PasteboardClient) }
     var opened by remember { mutableIntStateOf(0) }
     var tapped by remember { mutableIntStateOf(0) }
-    var dismissedAt by remember { mutableLongStateOf(0L) }
     val taskIdentity by store.observe { it.taskIdentity }
     val hasPendingRequests by store.observe { it.hasPendingRequests }
     val dictating by store.observe { it.isPreparingDictation || it.isDictating || it.dictationHold != null }
@@ -692,18 +674,12 @@ private fun SessionAttachmentMenu(
             menu.closeAttachmentMenu()
             return
         }
-        // A tap on the × already closed the menu as a tap outside it.
-        if (SystemClock.uptimeMillis() - dismissedAt < 500) return
         menu.keepingLocationRow = false
         menu.attachmentMenuRestoresFocus = host.messageFieldFocused
         menu.clipboardHasImages = pasteboard.hasImages()
+        host.dismissComposerKeyboard()
         menu.plusMenuIsOpen = true
         opened += 1
-    }
-
-    fun dismiss() {
-        dismissedAt = SystemClock.uptimeMillis()
-        menu.closeAttachmentMenu()
     }
 
     fun choose(item: AttachmentMenuItem) {
@@ -747,47 +723,26 @@ private fun SessionAttachmentMenu(
     SideEffect {
         host.isAttachmentMenuOpen = isOpen
         host.onPlusTapped = ::toggle
-        host.attachmentDropdown = { SessionAttachmentDropdown(store, menu, onChoose = ::choose, onDismiss = ::dismiss) }
         host.closeAttachmentMenu = { menu.closeAttachmentMenu() }
     }
-    // Not focusable, the menu gets neither Back nor a hardware Escape: both close it here.
-    if (isOpen) BackHandler { menu.closeAttachmentMenu() }
     EscapeHandler(enabled = isOpen) { menu.closeAttachmentMenu() }
+    MenuReturnsTalkBackFocus(isOpen, menu.plusButton)
+    if (isOpen) {
+        val supportsFileUploads by store.observe { it.supportsFileUploads }
+        val wantsLocation by store.observe { it.pendingLocation != null || it.isLocating }
+        val packageManager = LocalContext.current.packageManager
+        val hasCamera = remember(packageManager) { packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+        val items = sessionAttachmentMenuItems(
+            hasCamera = hasCamera,
+            supportsFileUploads = supportsFileUploads,
+            wantsLocationAttachment = wantsLocation,
+            keepingLocationRowWhileMenuCloses = menu.keepingLocationRow,
+            clipboardHasImages = menu.clipboardHasImages,
+        )
+        SessionAttachmentSheet(items, onChoose = ::choose, onDismiss = menu::closeAttachmentMenu)
+    }
     if (showsCamera) {
         SessionAttachmentCamera(importer, onDismiss = { showsCamera = false }, onAdded = host::focusComposer)
-    }
-}
-
-/** The + menu's rows, hanging from the + button. */
-@Composable
-private fun SessionAttachmentDropdown(
-    store: StoreOf<State, Action>,
-    menu: SessionAttachmentMenuState,
-    onChoose: (AttachmentMenuItem) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val expanded = menu.plusMenuIsOpen
-    val supportsFileUploads by store.observe { it.supportsFileUploads }
-    val wantsLocation by store.observe { it.pendingLocation != null || it.isLocating }
-    val packageManager = LocalContext.current.packageManager
-    val hasCamera = remember(packageManager) { packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
-    val items = sessionAttachmentMenuItems(
-        hasCamera = hasCamera,
-        supportsFileUploads = supportsFileUploads,
-        wantsLocationAttachment = wantsLocation,
-        keepingLocationRowWhileMenuCloses = menu.keepingLocationRow,
-        clipboardHasImages = menu.clipboardHasImages,
-    )
-    val hostView = LocalView.current
-    val firstRow = remember { AccessibilityFocusTarget() }
-    MenuReturnsTalkBackFocus(expanded, menu.plusButton)
-    OpenCodeButtonMenu(expanded, onDismiss, Modifier.testTag("attachment-menu")) {
-        MenuTakesTalkBackFocus(hostView, expanded, firstRow)
-        for ((index, item) in items.withIndex()) {
-            var rowModifier = Modifier.testTag("attachment-menu-${item.name.lowercase()}")
-            if (index == 0) rowModifier = rowModifier.accessibilityFocusTarget(firstRow)
-            MenuItem(item.title, item.systemImage, rowModifier) { onChoose(item) }
-        }
     }
 }
 
