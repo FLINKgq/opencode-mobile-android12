@@ -281,7 +281,7 @@ object DrawerTunables {
     /** Read weight. */
     val readWeight: DrawerFontWeight = DrawerFontWeight.Regular
     /** Selected row. */
-    val selection: DrawerSelectionStyle = DrawerSelectionStyle.Fill
+    val selection: DrawerSelectionStyle? = null
     /** Selected fill. */
     const val selectionOpacity: Float = 0.14f
     /** Search button size. */
