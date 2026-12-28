@@ -132,6 +132,8 @@ object OnePickerProviderMark {
         "devstral" to "mistral",
         "codestral" to "mistral",
         "llama" to "llama",
+        "muse" to "llama",
+        "longcat" to "longcat",
         "mimo" to "xiaomi",
         "step" to "stepfun",
     )
@@ -142,6 +144,8 @@ object OnePickerProviderMark {
         "vertex" to "google-vertex",
         "copilot" to "github-copilot",
         "moonshot" to "moonshotai",
+        "meta" to "llama",
+        "meta-llama" to "llama",
         "zhipu" to "zhipuai",
         "siliconflow" to "siliconflow-cn",
         "minimax" to "minimax-cn",
@@ -232,7 +236,9 @@ private fun modelMarkColor(asset: String, dark: Boolean): Color? = when (asset) 
     "provider-anthropic", "provider-mistral" -> if (dark) Color(0xFFF5AB82) else Color(0xFFA84B28)
     "provider-openai" -> if (dark) Color(0xFF72D7AE) else Color(0xFF197652)
     "provider-google" -> if (dark) Color(0xFF83B5FF) else Color(0xFF235EBE)
-    "provider-alibaba", "provider-llama" -> if (dark) Color(0xFFA8A1FF) else Color(0xFF5548B1)
+    "provider-alibaba" -> if (dark) Color(0xFFA8A1FF) else Color(0xFF5548B1)
+    "provider-llama" -> if (dark) Color(0xFF79B5FF) else Color(0xFF176ACB)
+    "provider-longcat" -> if (dark) Color(0xFF55E777) else Color(0xFF19873C)
     "provider-minimax", "provider-xiaomi" -> if (dark) Color(0xFFFF9C7D) else Color(0xFFAC442B)
     "provider-stepfun" -> if (dark) Color(0xFF67D6CD) else Color(0xFF157D76)
     else -> null

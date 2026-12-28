@@ -121,6 +121,9 @@ class OnePickerTests {
         assertEquals("provider-kimi-for-coding", OnePickerProviderMark.resolvedAssetName("opencode-go", null, "kimi-k3.2-flash"))
         assertEquals("provider-zai", OnePickerProviderMark.resolvedAssetName("opencode-go", null, "z-ai/glm-5.3"))
         assertEquals("provider-alibaba", OnePickerProviderMark.resolvedAssetName("openrouter", null, "qwen/qwen3.5-flash"))
+        assertEquals("provider-llama", OnePickerProviderMark.resolvedAssetName("opencode-go", null, "muse-ember-1.1"))
+        assertEquals("provider-llama", OnePickerProviderMark.resolvedAssetName("meta", null))
+        assertEquals("provider-longcat", OnePickerProviderMark.resolvedAssetName("opencode-go", null, "longcat-flash"))
         assertEquals("provider-opencode-go", OnePickerProviderMark.resolvedAssetName("opencode-go", null, "unknown-model"))
     }
 

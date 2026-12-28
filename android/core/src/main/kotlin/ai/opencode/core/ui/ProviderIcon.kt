@@ -36,6 +36,7 @@ object ProviderIcon {
 
     /** The icons in `assets/provider-icons`. */
     val available: Set<String> = setOf(
+        "longcat",
         "302ai", "abacus", "aihubmix", "alibaba-cn", "alibaba", "amazon-bedrock", "anthropic", "azure-cognitive-services", "azure",
         "bailing", "baseten", "berget", "cerebras", "chutes", "claude-agent", "cloudferro-sherlock", "cloudflare-ai-gateway", "cloudflare-workers-ai",
         "cohere", "cortecs", "deepinfra", "deepseek", "digitalocean", "evroc", "fastrouter", "fireworks-ai", "firmware", "friendli",
