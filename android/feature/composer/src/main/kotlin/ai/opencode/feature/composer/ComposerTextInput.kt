@@ -29,13 +29,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.contextmenu.provider.LocalTextContextMenuToolbarProvider
-import androidx.compose.foundation.text.contextmenu.provider.TextContextMenuDataProvider
-import androidx.compose.foundation.text.contextmenu.provider.TextContextMenuProvider
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldBuffer
@@ -43,7 +39,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.foundation.text.input.then
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -63,7 +58,6 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -108,9 +102,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.android.awaitFrame
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
@@ -492,36 +484,6 @@ class ComposerTextInputController {
     }
 }
 
-/**
- * The field's text toolbar ("Paste", a selection's actions), shown through [platform]. A toolbar
- * that closes because the field became [covered] (the + menu, the drawer) is dismissed: the field
- * still holds its toolbar state and asks to show it again whenever it's uncovered in a focused
- * window, and those requests are swallowed until the field itself hides it (a tap, a long press,
- * an edit, losing focus), which it only does in a focused, uncovered window. A long press then
- * shows it as usual.
- */
-private class CoverDismissedTextToolbar(
-    private val covered: () -> Boolean,
-    private val windowFocused: () -> Boolean,
-) : TextContextMenuProvider {
-    var platform: TextContextMenuProvider? = null
-    private var dismissedByCover = false
-
-    override suspend fun showTextContextMenu(dataProvider: TextContextMenuDataProvider) {
-        try {
-            if (dismissedByCover) awaitCancellation()
-            platform?.showTextContextMenu(dataProvider)
-        } catch (cancelled: CancellationException) {
-            dismissedByCover = when {
-                covered() -> true
-                windowFocused() -> false
-                else -> dismissedByCover
-            }
-            throw cancelled
-        }
-    }
-}
-
 /** The mounted field's [ComposerSwipeInput], refreshed every composition. */
 private class ComposerFieldSwipeInput : ComposerSwipeInput {
     var yieldsToText: () -> Boolean = { false }
@@ -888,57 +850,10 @@ fun ComposerTextInput(
         onDispose { controller?.removeOnControllableInsetsChangedListener(listener) }
     }
 
-    // The caret's drop handle, the selection handles and the text toolbar are popup windows over
-    // the app's, so they'd float above the + menu or the drawer (iOS keeps its caret in the field).
-    // While the field is covered it reads as in an unfocused window, which hides them (the field
-    // keeps its focus and keyboard); a hidden caret handle stays hidden until the next tap.
     val covered by rememberUpdatedState(isCovered || held)
-    // A tap's drop handle that would hang below the field sits over the control row (+, the
-    // model chip, Send) and takes the next tap meant for them. iOS shows no caret handle; this
-    // hides that one the same way, for two frames, so it stays hidden until the next tap.
-    var hidesCaretHandle by remember { mutableStateOf(false) }
     val coverableWindowInfo = remember(windowInfo) {
         object : WindowInfo by windowInfo {
-            override val isWindowFocused: Boolean get() = windowInfo.isWindowFocused && !covered && !hidesCaretHandle
-        }
-    }
-    val caretHandleHeightPx = with(density) { 25.dp.toPx() }
-    // The + menu or the drawer taking the interaction ends the text toolbar (iOS's edit
-    // menu, Android's own fields), rather than just hiding it until it comes back over what moved in.
-    val toolbar = remember(windowInfo) { CoverDismissedTextToolbar({ covered }, { windowInfo.isWindowFocused }) }
-
-    /** Whether a caret's drop handle would hang past the bottom of the field's [viewportHeight] (px). */
-    fun caretHandleHangsOut(viewportHeight: Float): Boolean {
-        val selection = state.selection
-        if (!selection.collapsed || state.text.isEmpty()) return false
-        val layout = controller.layout ?: return false
-        val offset = selection.end.coerceIn(0, layout.layoutInput.text.length)
-        val caret = runCatching { layout.getCursorRect(offset) }.getOrNull() ?: return false
-        return caret.bottom + currentInsetPx - scroll.value + caretHandleHeightPx > viewportHeight
-    }
-
-    /** Hides a caret handle that would hang below the field, once the field has settled. */
-    suspend fun hideCaretHandleIfItHangsOut(viewportHeight: () -> Float) {
-        awaitFrame()
-        awaitFrame()
-        if (!caretHandleHangsOut(viewportHeight())) return
-        hidesCaretHandle = true
-        try {
-            awaitFrame()
-            awaitFrame()
-        } finally {
-            hidesCaretHandle = false
-        }
-    }
-
-    // The keyboard rising squeezes a field: a handle that fit can end up hanging out.
-    // Checked once the field has settled and scrolled its caret back into view.
-    LaunchedEffect(scroll) {
-        snapshotFlow { scroll.viewportSize }.collectLatest { viewport ->
-            if (!hasFocus || viewport <= 0) return@collectLatest
-            delay(300)
-            snapshotFlow { scroll.isScrollInProgress }.first { !it }
-            hideCaretHandleIfItHangsOut { scroll.viewportSize.toFloat() }
+            override val isWindowFocused: Boolean get() = windowInfo.isWindowFocused && !covered
         }
     }
 
@@ -1145,9 +1060,6 @@ fun ComposerTextInput(
                         if (event.changes.size > 1 || (change.position - down.position).getDistance() > tapSlopPx) isTap = false
                         if (isTap && !change.pressed) {
                             noteTap(down.position, down.uptimeMillis, change.uptimeMillis, size.height.toFloat())
-                            // The field places the caret and shows its handle on this up.
-                            val viewportHeight = size.height.toFloat()
-                            settleScope.launch { hideCaretHandleIfItHangsOut { viewportHeight } }
                         }
                         tracker.addPosition(change.uptimeMillis, change.position)
                         controller.swipeLatestUptime = change.uptimeMillis
@@ -1205,14 +1117,7 @@ fun ComposerTextInput(
             }
             .verticalScroll(scroll, enabled = overflows),
     ) {
-        // The platform toolbar the field would set up for itself, read from an empty container.
-        SelectionContainer(Modifier.size(0.dp).focusProperties { canFocus = false }) {
-            toolbar.platform = LocalTextContextMenuToolbarProvider.current
-        }
-        CompositionLocalProvider(
-            LocalWindowInfo provides coverableWindowInfo,
-            LocalTextContextMenuToolbarProvider provides toolbar,
-        ) { BasicTextField(
+        CompositionLocalProvider(LocalWindowInfo provides coverableWindowInfo) { BasicTextField(
             state = state,
             modifier = Modifier
                 .fillMaxWidth()
