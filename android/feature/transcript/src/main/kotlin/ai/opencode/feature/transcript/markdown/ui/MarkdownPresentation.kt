@@ -200,20 +200,27 @@ object MarkdownPresentation {
             edits += TextEdit(offset, 0, 1)
         }
 
-        /** Appends [run] and returns where its hair spaces went, in its own characters. */
-        fun AnnotatedString.Builder.appendRun(run: InlineRun, linked: Boolean): List<Int> {
+        fun AnnotatedString.Builder.appendRun(run: InlineRun, linked: Boolean, offset: Int? = null) {
             val wordBreaks = longWordBreaks(run.text)
+            val path = offset != null && run.code && !run.codeAutolink &&
+                (run.text.startsWith("/") || run.text.startsWith("./") || run.text.startsWith("../") ||
+                    (run.text.length >= 3 && run.text[0].isLetter() && run.text[1] == ':' && run.text[2] in "/\\"))
             withStyle(runStyle(run, options, style, linked)) {
+                if (path && offset != null) emitIsolate('\u202F', offset)
                 var start = 0
                 for (end in wordBreaks) {
                     append(run.text.substring(start, end))
-                    atomics += AtomicRun(length, length + 1, "")
-                    append(hairSpace)
+                    if (offset != null) {
+                        emitIsolate(hairSpace, offset + end)
+                    } else {
+                        atomics += AtomicRun(length, length + 1, "")
+                        append(hairSpace)
+                    }
                     start = end
                 }
                 append(run.text.substring(start))
+                if (path && offset != null) emitIsolate('\u202F', offset + run.text.length)
             }
-            return wordBreaks
         }
 
         fun AnnotatedString.Builder.endCodeIsolate(offset: Int) {
@@ -231,7 +238,7 @@ object MarkdownPresentation {
             } else {
                 endCodeIsolate(offset)
             }
-            for (wordBreak in appendRun(run, linked)) edits += TextEdit(offset + wordBreak, 0, 1)
+            appendRun(run, linked, offset)
         }
 
         val text = buildAnnotatedString {

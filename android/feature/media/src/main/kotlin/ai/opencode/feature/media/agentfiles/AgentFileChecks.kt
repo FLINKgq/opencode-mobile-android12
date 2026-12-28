@@ -84,7 +84,7 @@ class AgentFileChecks(
         if (target != null && AgentImageKey(server.persistenceID, target.absolutePath) in missingTargets) return Status.Missing
         if (directory == null || !checks(reference, directory)) return Status.Found(reference)
         return when (val result = results[key(server, directory, reference, folders)]?.result) {
-            is Result.Found -> Status.Found(result.reference.copy(line = reference.line))
+            is Result.Found -> Status.Found(result.reference.copy(line = reference.line, reportedSize = reference.reportedSize))
             Result.Missing -> Status.Missing
             null -> Status.Pending
         }
@@ -227,8 +227,8 @@ class AgentFileChecks(
             }
             val request = server.fileReadRequest(target) ?: return Result.Found(reference)
             try {
-                AgentFileLoader.probe(request, server, client = client)
-                return Result.Found(reference)
+                val probe = AgentFileLoader.probe(request, server, client = client)
+                return Result.Found(reference.copy(byteCount = probe.size ?: reference.byteCount))
             } catch (error: AgentFileError.NotFound) {
                 if (!isBareName(reference.path)) return Result.Missing
             } catch (error: AgentFileError) {

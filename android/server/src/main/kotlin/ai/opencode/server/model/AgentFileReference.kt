@@ -16,6 +16,9 @@ data class AgentFileReference(
     val line: Int? = null,
     /** When set, path is a media URI, never a workspace path. */
     val media: MediaFileOriginal? = null,
+    val byteCount: Long? = null,
+    /** A size written beside a standalone file link, used when the server does not report bytes. */
+    val reportedSize: String? = null,
 ) {
     val id: String get() = path
 

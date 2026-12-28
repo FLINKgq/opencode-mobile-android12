@@ -4,6 +4,7 @@ import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.feature.media.CachedImage
+import ai.opencode.core.files.AttachmentFileType
 import ai.opencode.feature.media.FileAttachmentCard
 import ai.opencode.feature.media.FileAttachmentDetail
 import ai.opencode.feature.media.MediaAttachmentFailure
@@ -291,7 +292,11 @@ internal fun TranscriptMediaFileChip(file: OpenCodeTranscriptFile, corners: User
         PastedTextCard(file.id, loaded.first, loaded.second, corners)
         return
     }
-    val label = if (isUnavailable) stringResource(R.string.transcript_media_unavailable) else file.typeLabel
+    val label = if (isUnavailable) {
+        stringResource(R.string.transcript_media_unavailable)
+    } else {
+        file.byteCount?.takeIf { it >= 0 }?.let { AttachmentFileType.subtitle(file.name, file.mime, it) } ?: file.typeLabel
+    }
     val attachedFileDescription = stringResource(R.string.transcript_attached_file_description, file.name)
     val shape = corners.shape(TranscriptMetrics.cardCornerRadius)
     FileAttachmentCard(

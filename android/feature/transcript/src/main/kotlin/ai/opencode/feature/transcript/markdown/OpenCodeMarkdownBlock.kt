@@ -460,7 +460,12 @@ data class OpenCodeMarkdownBlock(val id: Int, val kind: Kind, val direction: Lay
                         marker != null -> Kind.ListItem(marker, listLevel, parsed.attributed)
                         else -> Kind.Paragraph(parsed.attributed)
                     }
-                    items.add(InlineCache.SegmentItem.Block(kind, parsed.cardFiles))
+                    val card = standaloneFileCard(parsed.attributed, parsed.cardFiles)
+                    if (card != null) {
+                        items.add(InlineCache.SegmentItem.CardFiles(listOf(card)))
+                    } else {
+                        items.add(InlineCache.SegmentItem.Block(kind, parsed.cardFiles))
+                    }
                     if (wrapped != null) items.add(InlineCache.SegmentItem.PopDirection(wrapped.first.first, "</${wrapped.first.first}>"))
                     appendPullRequests(body, items)
                 } finally {
@@ -958,6 +963,26 @@ data class OpenCodeMarkdownBlock(val id: Int, val kind: Kind, val direction: Lay
             }
             runs.clear()
             runs.addAll(out)
+        }
+
+        private val standaloneFileSize = Regex(
+            """^[·:–—-]?\s*(\d[\d.,\p{Zs}]*\s*(?:[KMGT]i?B|bytes?|B|[КМГТ]?Б))$""",
+            RegexOption.IGNORE_CASE,
+        )
+
+        /** A standalone local file link is represented by its card, including a trailing size. */
+        private fun standaloneFileCard(text: InlineText, files: List<AgentFileReference>): AgentFileReference? {
+            val file = files.singleOrNull() ?: return null
+            if (file.kind == AgentFileReference.Kind.Image) return null
+            val first = text.runs.firstOrNull { it.text.isNotBlank() } ?: return null
+            val link = first.link ?: return null
+            if (AgentFileReference.fromLinkURL(link)?.path != file.path) return null
+            val runs = text.runs.dropWhile { it.text.isBlank() }.dropWhile { it.link == link }
+            if (runs.any { it.link != null }) return null
+            val suffix = runs.joinToString("") { it.text }.trim()
+            if (suffix.isEmpty()) return file
+            val size = standaloneFileSize.matchEntire(suffix)?.groupValues?.get(1) ?: return null
+            return file.copy(reportedSize = size.trim())
         }
 
         /**

@@ -20,6 +20,18 @@ import org.junit.Test
 class MarkdownStreamTests {
     @get:Rule val isolation = TestIsolationRule()
 
+    @Test fun standaloneDocumentLinksBecomeCardsWithTheirSizes() {
+        val blocks = OpenCodeMarkdownBlock.blocks(
+            "- [Report](docs/report.pdf) — 599 Б\n\nSee [the spreadsheet](docs/budget.xlsx) for details.",
+            inlineCache = null,
+        )
+        val report = (blocks.first().kind as Kind.Files).files.single()
+        assertEquals("docs/report.pdf", report.path)
+        assertEquals("599 Б", report.reportedSize)
+        assertTrue(blocks[1].kind is Kind.Paragraph)
+        assertTrue(blocks[2].kind is Kind.Files)
+    }
+
     // Equivalence with a full parse
 
     @Test fun streamingEqualsAFullParseAtEveryBoundary() {

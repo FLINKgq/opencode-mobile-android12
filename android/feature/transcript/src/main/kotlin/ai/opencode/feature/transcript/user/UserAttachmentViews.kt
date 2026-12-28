@@ -101,7 +101,8 @@ internal fun TranscriptFileChips(
 
 @Composable
 private fun FileChip(file: OpenCodeTranscriptFile, onOpen: ((AgentFileReference) -> Unit)?, corners: UserSurfaceCorners) {
-    val typeLabel = AttachmentFileType.label(file.name, file.mime)
+    val typeLabel = file.byteCount?.takeIf { it >= 0 }?.let { AttachmentFileType.subtitle(file.name, file.mime, it) }
+        ?: AttachmentFileType.label(file.name, file.mime)
     val ref = file.path?.let { AgentFileReference(it) } ?: file.mediaViewerReference
     val shape = corners.shape(TranscriptMetrics.cardCornerRadius)
     val open = if (onOpen != null && ref != null) ({ onOpen(ref) }) else null
