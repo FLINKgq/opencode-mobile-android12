@@ -61,11 +61,7 @@ internal const val agentsAttempts = 3
 /** The agent menu's list, picks and applications. */
 internal fun SessionFeature.reduceAgents(state: State, action: Action): Reduced<State, Action> = when (action) {
     Action.AgentsRequested -> {
-        // A draft lists agents even with Agent Selection off: its model follows the agent it runs as.
-        if (!state.agentSelection.isEnabled.value && state.session != null) {
-            Reduced(state)
-        } else if (state.primaryAgents.isNotEmpty() && state.agentSelection.listedDirectory == ListedDirectory(state.effectiveDirectory)) {
-            // Already listed for this folder: the chip shows that list.
+        if (state.primaryAgents.isNotEmpty() && state.agentSelection.listedDirectory == ListedDirectory(state.effectiveDirectory)) {
             Reduced(state)
         } else {
             val directory = state.effectiveDirectory
@@ -75,9 +71,6 @@ internal fun SessionFeature.reduceAgents(state: State, action: Action): Reduced<
             Reduced(
                 state,
                 Effect.run<Action> { send ->
-                    // The chip asks once, when it mounts: a dropped request would leave the menu on
-                    // "Loading Agents…" until the app restarts, so a failure retries a few times
-                    // before giving up.
                     var attempt = 0
                     while (true) {
                         try {
@@ -151,9 +144,9 @@ internal fun SessionFeature.reduceAgents(state: State, action: Action): Reduced<
     else -> Reduced(state)
 }
 
-/** The pick a send would apply now, while Agent Selection is on. */
+/** The agent a send would apply now. */
 internal fun SessionFeature.waitingAgent(state: State): String? =
-    if (state.agentSelection.isEnabled.value) state.sendAgent else null
+    if (state.agentSelection.isEnabled.value || state.buildAgent != null) state.sendAgent else null
 
 /** A queued send's message started with its agent still waiting. */
 internal fun SessionFeature.applyDueAgentPick(state: State): Reduced<State, Action> {
@@ -215,6 +208,8 @@ val State.sessionAgents: Map<String, String> get() = agentSelection.sessionAgent
 val State.defaultAgentID: String get() = agentSelection.defaultAgentID.value
 val State.knownPrimaryAgents: List<OpenCodeAutocompleteAgent> get() = agentSelection.knownPrimaryAgents.value
 
+private val State.buildAgent: OpenCodeAutocompleteAgent? get() = primaryAgents.firstOrNull { it.id == "build" }
+
 /** The server has [agent] for [sessionID]. The pick stays remembered; it no longer waits once it matches. */
 fun State.agentApplied(agent: String, sessionID: String): State {
     var next = this
@@ -250,6 +245,7 @@ val State.currentAgentName: String
  */
 private val State.draftModelAgent: OpenCodeAutocompleteAgent?
     get() {
+        if (draftAgent == null) buildAgent?.let { return it }
         val id = if (agentSelection.isEnabled.value) currentAgentID else primaryAgents.firstOrNull()?.id
         return primaryAgents.firstOrNull { it.id == id }
     }
@@ -292,7 +288,9 @@ private fun State.pickingDraftAgent(id: String): State {
 /** The agent a send applies first, or null when the session already has it. */
 val State.sendAgent: String?
     get() {
-        val session = session ?: return draftAgent ?: defaultAgentID.ifEmpty { null }
+        val session = session
+        buildAgent?.let { return it.id.takeIf { id -> id != session?.agent } }
+        if (session == null) return draftAgent ?: defaultAgentID.ifEmpty { null }
         val picked = sessionAgents[session.id] ?: return null
         return if (picked != session.agent) picked else null
     }

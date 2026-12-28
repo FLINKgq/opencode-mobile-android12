@@ -247,7 +247,7 @@ class SessionFeatureTestsAgentSelection {
         store.send(Action.AgentPicked("plan"))
         assertEquals(mapOf("ses_1" to "plan"), store.state.sessionAgents)
         assertEquals("Plan", store.state.currentAgentName)
-        assertEquals("plan", store.state.sendAgent)
+        assertNull("Build is already active", store.state.sendAgent)
         // The one already chosen is no change.
         store.send(Action.AgentPicked("plan"))
     }
@@ -316,17 +316,16 @@ class SessionFeatureTestsAgentSelection {
         assertEquals("plan", store.state.sendAgent)
     }
 
-    /** Off, nothing changes: even a remembered pick sends no switch. */
-    @Test fun agentSelectionOffSendsNoAgent() = sessionTest { h ->
+    @Test fun anExistingPlanSessionUsesBuildEvenWithAgentSelectionOff() = sessionTest { h ->
         val calls = LockIsolated(listOf<String>())
-        val state = h.makeState(session = agentSession(), draft = "hello")
-        state.agentSelection.sessionAgents.set(mapOf("ses_1" to "plan"))
+        val state = h.makeState(session = agentSession("plan"), draft = "hello")
         state.agentSelection.isEnabled.set(false)
         val store = h.agentStore(state, calls = calls)
-        store.send(Action.AgentsRequested)
+        store.send(Action.AgentsResponse(Result.success(agents))) { it.withPrimaryAgents(agents).listed() }
         store.send(Action.SendTapped) { it.expectOptimisticSend() }
+        store.receive(Action.AgentApplied(sessionID = "ses_1", agent = "build")) { it.withAgent("build") }
         store.receive(Action.PromptAdmitted(sessionID = "ses_1", messageID = sentID, requestEpoch = 1)) { it.admitted() }
-        assertEquals(listOf("prompt hello steer"), calls.value)
+        assertEquals(listOf("agent ses_1 build", "prompt hello steer"), calls.value)
         h.skipInFlightEffects()
     }
 
@@ -486,11 +485,8 @@ class SessionFeatureTestsAgentSelection {
         store.send(Action.AgentPicked("build")) { it.withDraftAgent("build").copy(currentModel = mini.ref) }
     }
 
-    /**
-     * With Agent Selection off a draft still lists agents, and starts on the model of the
-     * server's default agent, which it lists first.
-     */
-    @Test fun agentSelectionOffStartsADraftOnTheServersDefaultAgentsModel() = sessionTest { h ->
+    /** Build remains the default even when the server lists another agent first. */
+    @Test fun draftsPreferBuildEvenWhenTheServerListsPlanFirst() = sessionTest { h ->
         val state = h.modelDraft().catalogued().copy(currentModel = zen.ref)
         state.agentSelection.isEnabled.set(false)
         state.agentSelection.defaultAgentID.set("build")
@@ -501,8 +497,9 @@ class SessionFeatureTestsAgentSelection {
         }
         store.send(Action.AgentsRequested)
         store.receive({ it is Action.AgentsResponse && it.result.isSuccess }, "agentsResponse.success") {
-            it.copy(currentModel = opus.ref, agentSelection = it.agentSelection.copy(primaryAgents = planFirst)).listed()
+            it.copy(currentModel = flash.ref("max"), agentSelection = it.agentSelection.copy(primaryAgents = planFirst)).listed()
         }
+        assertEquals("build", store.state.sendAgent)
     }
 }
 

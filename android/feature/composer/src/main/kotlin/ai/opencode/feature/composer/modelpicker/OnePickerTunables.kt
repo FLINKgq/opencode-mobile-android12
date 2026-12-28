@@ -4,6 +4,7 @@ import ai.opencode.core.motion.Motion
 import ai.opencode.core.motion.MotionTunables
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.ui.BrandAssets
+import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.TemplateAssetImage
 import ai.opencode.core.ui.rememberHighContrast
 import ai.opencode.server.model.ModelProviderGroup
@@ -80,7 +81,7 @@ object OnePickerTunables {
     const val SHOWS_ALL_MODELS = true
 
     /** "Provider logo on chip". */
-    const val CHIP_SHOWS_LOGO = false
+    const val CHIP_SHOWS_LOGO = true
 
     /** "Arc glyph on chip". */
     const val CHIP_SHOWS_ARC = false
@@ -89,10 +90,10 @@ object OnePickerTunables {
     const val ROW_SHOWS_ARC = false
 
     /** "Level word on chip". */
-    const val CHIP_SHOWS_LEVEL_WORD = true
+    const val CHIP_SHOWS_LEVEL_WORD = false
 
     /** "Chevron on chip". */
-    const val CHIP_SHOWS_CHEVRON = true
+    const val CHIP_SHOWS_CHEVRON = false
 }
 
 /**
@@ -195,7 +196,8 @@ fun OnePickerProviderMark(
 ) {
     val asset = remember(providerID, canonical, modelID) { OnePickerProviderMark.resolvedAssetName(providerID, canonical, modelID) }
     if (asset != null) {
-        TemplateAssetImage(asset, modifier.size(size), tint)
+        val color = modelMarkColor(asset, OpenCodeTheme.colors.isDark) ?: tint
+        TemplateAssetImage(asset, modifier.size(size), color)
         return
     }
     val initial = remember(providerID) { OnePickerProviderMark.fallbackInitial(providerID) }
@@ -221,6 +223,19 @@ fun OnePickerProviderMark(
             blendMode = BlendMode.Clear,
         )
     }
+}
+
+private fun modelMarkColor(asset: String, dark: Boolean): Color? = when (asset) {
+    "provider-deepseek" -> if (dark) Color(0xFF8DA8FF) else Color(0xFF4059CE)
+    "provider-kimi-for-coding", "provider-moonshotai" -> if (dark) Color(0xFF80D6EE) else Color(0xFF21768E)
+    "provider-zai" -> if (dark) Color(0xFFBCA3FF) else Color(0xFF6944B3)
+    "provider-anthropic", "provider-mistral" -> if (dark) Color(0xFFF5AB82) else Color(0xFFA84B28)
+    "provider-openai" -> if (dark) Color(0xFF72D7AE) else Color(0xFF197652)
+    "provider-google" -> if (dark) Color(0xFF83B5FF) else Color(0xFF235EBE)
+    "provider-alibaba", "provider-llama" -> if (dark) Color(0xFFA8A1FF) else Color(0xFF5548B1)
+    "provider-minimax", "provider-xiaomi" -> if (dark) Color(0xFFFF9C7D) else Color(0xFFAC442B)
+    "provider-stepfun" -> if (dark) Color(0xFF67D6CD) else Color(0xFF157D76)
+    else -> null
 }
 
 /**

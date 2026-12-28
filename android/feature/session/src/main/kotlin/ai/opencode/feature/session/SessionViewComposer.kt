@@ -564,7 +564,6 @@ fun SessionComposer(
     val view = remember { SessionComposerViewState() }
     val snapshot by store.observe { ComposerSnapshot.of(it) }
     val returnKeySends by remember(store) { store.state.returnKeySends.flow }.collectAsState(store.state.returnKeySends.value)
-    val agentSelection by remember(store) { store.state.agentSelection.isEnabled.flow }.collectAsState(store.state.agentSelection.isEnabled.value)
     val showsMic by remember { shared(SharedKeys.dictation).flow }.collectAsState(shared(SharedKeys.dictation).value)
     val autocomplete by store.observe { it.autocomplete }
     val reducedMotion = rememberReduceMotion()
@@ -583,7 +582,6 @@ fun SessionComposer(
         s = snapshot,
         reducedMotion = reducedMotion,
         returnKeySends = returnKeySends,
-        agentSelection = agentSelection,
         showsMic = showsMic,
         autocomplete = autocomplete,
         focus = {
@@ -660,6 +658,7 @@ fun SessionComposer(
     val recordingNow = snapshot.isPreparingDictation || snapshot.isDictating || snapshot.dictationHold != null
     LaunchedEffect(recordingNow) { if (recordingNow) host.modelPanels?.closeModelPanels() }
     LaunchedEffect(snapshot.taskIdentity) {
+        if (store.state.session != null) store.send(Action.AgentsRequested)
         view.dictationRetention = view.dictationRetention.syncIdentity(snapshot.taskIdentity, snapshot.dictationHold, recordingNow)
         if (snapshot.dictationHold == null) {
             view.dictationHoldVisuals = view.dictationHoldVisuals.end()
@@ -754,7 +753,6 @@ internal class SessionComposerEnv(
     val s: ComposerSnapshot,
     val reducedMotion: Boolean,
     val returnKeySends: Boolean,
-    val agentSelection: Boolean,
     val showsMic: Boolean,
     val autocomplete: ComposerAutocompleteState,
     val focus: () -> Unit,
