@@ -58,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -257,19 +258,26 @@ private fun SettingsRootPage(store: SettingsStore) {
         store.send(SettingsFeature.Action.PagePushed(page))
     }
 
+    val colors = OpenCodeTheme.colors
+    val cardColor = if (colors.isDark && !colors.highContrast) {
+        lerp(colors.groupedCard, colors.groupedCanvas, 0.45f)
+    } else {
+        colors.groupedCard
+    }
     CompositionLocalProvider(LocalSettingsRowIcons provides true) {
         SettingsPageScaffold(title = stringResource(CoreR.string.common_settings), store = store) {
             item(key = "connection", contentType = "connection") {
                 ConnectionCard(
                     store,
+                    cardColor = cardColor,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     onOpen = { returnFocus.opened(SettingsPage.Server) },
                     focusRequest = returnFocus.request(SettingsPage.Server),
                 )
             }
             // Preferences: Appearance, Language, Sessions, Models, Voice and Notifications.
-            settingsSection(key = "preferences") {
-                SettingsRow(stringResource(R.string.settings_appearance_title), "paintpalette.fill", SettingsTint.Purple, modifier = returnFocus.on(SettingsPage.Appearance)) {
+            settingsSection(key = "preferences", cardColor = cardColor) {
+                SettingsRow(stringResource(R.string.settings_appearance_title), "paintpalette", SettingsTint.Purple, modifier = returnFocus.on(SettingsPage.Appearance)) {
                     push(SettingsPage.Appearance)
                 }
                 SettingsDivider(inset = true)
@@ -277,9 +285,9 @@ private fun SettingsRootPage(store: SettingsStore) {
                     push(SettingsPage.Language)
                 }
                 SettingsDivider(inset = true)
-                SettingsRow(stringResource(R.string.settings_sessions_title), "bubble.left.fill", SettingsTint.Blue, modifier = returnFocus.on(SettingsPage.Sessions)) { push(SettingsPage.Sessions) }
+                SettingsRow(stringResource(R.string.settings_sessions_title), "bubble.left", SettingsTint.Blue, modifier = returnFocus.on(SettingsPage.Sessions)) { push(SettingsPage.Sessions) }
                 SettingsDivider(inset = true)
-                SettingsRow(stringResource(R.string.settings_connections_title), "key.fill", SettingsTint.Orange, modifier = returnFocus.on(SettingsPage.Connections)) { push(SettingsPage.Connections) }
+                SettingsRow(stringResource(R.string.settings_connections_title), "key", SettingsTint.Orange, modifier = returnFocus.on(SettingsPage.Connections)) { push(SettingsPage.Connections) }
                 if (ExperimentalFeature.hideModels.isActive(hideModels)) {
                     SettingsDivider(inset = true)
                     SettingsRow(stringResource(R.string.settings_models_title), "cpu", SettingsTint.Teal, modifier = returnFocus.on(SettingsPage.Models)) { push(SettingsPage.Models) }
@@ -290,16 +298,17 @@ private fun SettingsRootPage(store: SettingsStore) {
                 }
                 if (notificationPermission != null) {
                     SettingsDivider(inset = true)
-                    SettingsRow(stringResource(R.string.settings_notifications_title), "bell.badge.fill", SettingsTint.Red, modifier = returnFocus.on(SettingsPage.Notifications)) {
+                    SettingsRow(stringResource(R.string.settings_notifications_title), "bell.badge", SettingsTint.Red, modifier = returnFocus.on(SettingsPage.Notifications)) {
                         push(SettingsPage.Notifications)
                     }
                 }
             }
-            settingsSection(key = "whats-new") {
+            settingsSection(key = "whats-new", cardColor = cardColor) {
                 SettingsRow(stringResource(R.string.settings_whats_new_title), "sparkles", SettingsTint.Orange, modifier = returnFocus.on(SettingsPage.WhatsNew)) { push(SettingsPage.WhatsNew) }
             }
             settingsSection(
                 key = "experimental",
+                cardColor = cardColor,
                 footer = {
                     SelectionContainer(Modifier.fillMaxWidth()) {
                         Text(
@@ -314,7 +323,7 @@ private fun SettingsRootPage(store: SettingsStore) {
             ) {
                 ExperimentalSettingsRow(returnFocus.on(SettingsPage.Experimental())) { push(SettingsPage.Experimental()) }
                 SettingsDivider(inset = true)
-                SettingsRow(stringResource(R.string.settings_developer_title), "hammer.fill", SettingsTint.Teal, modifier = returnFocus.on(SettingsPage.Developer), badge = if (developerMode) stringResource(R.string.settings_value_on) else null) {
+                SettingsRow(stringResource(R.string.settings_developer_title), "gearshape", SettingsTint.Teal, modifier = returnFocus.on(SettingsPage.Developer), badge = if (developerMode) stringResource(R.string.settings_value_on) else null) {
                     push(SettingsPage.Developer)
                 }
             }

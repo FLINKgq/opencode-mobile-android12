@@ -163,6 +163,7 @@ private fun RunWhileResumed(monitor: ConnectionMonitor) {
 @Composable
 fun ConnectionCard(
     store: SettingsStore,
+    cardColor: Color,
     modifier: Modifier = Modifier,
     /** Called as the card opens the server page, before it's pushed. */
     onOpen: () -> Unit = {},
@@ -179,6 +180,7 @@ fun ConnectionCard(
     RunWhileResumed(monitor)
     ConnectionCardContent(
         monitor = monitor,
+        cardColor = cardColor,
         onOpen = {
             onOpen()
             store.send(SettingsFeature.Action.PagePushed(SettingsPage.Server))
@@ -193,6 +195,7 @@ fun ConnectionCard(
 @Composable
 private fun ConnectionCardContent(
     monitor: ConnectionMonitor,
+    cardColor: Color,
     onOpen: () -> Unit,
     focusRequest: AccessibilityFocusRequest?,
     onRetry: () -> Unit,
@@ -233,7 +236,7 @@ private fun ConnectionCardContent(
             Modifier
                 .fillMaxWidth()
                 .clip(cardShape)
-                .background(colors.groupedCard)
+                .background(cardColor)
                 .border(1.dp, colors.border, cardShape)
                 .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onOpen)
                 // Ahead of the clearing below, which would drop its marker.

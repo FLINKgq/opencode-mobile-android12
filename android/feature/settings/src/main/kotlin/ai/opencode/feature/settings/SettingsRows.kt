@@ -73,6 +73,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * A page is a `LazyColumn` of [settingsSection]s, each a rounded card on the grouped canvas with an
@@ -87,8 +88,8 @@ import androidx.compose.ui.unit.dp
 /** Settings' type: the app's desktop-derived scale (this branch), not Material's default Roboto list sizes. */
 object SettingsText {
     /** Desktop list item: medium weight (`list.css` 530) at phone size. */
-    val title: TextStyle = OpenCodeTextStyles.callout.copy(fontWeight = FontWeight.Medium)
-    val summary: TextStyle = OpenCodeTextStyles.footnote
+    val title: TextStyle = OpenCodeTextStyles.body.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium)
+    val summary: TextStyle = OpenCodeTextStyles.subheadline
     val header: TextStyle = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium)
 
     /** The app's (Inter) scale, with a larger headline for the Settings top app bar's large title. */
@@ -162,6 +163,7 @@ fun LazyListScope.settingsSection(
     header: String? = null,
     description: String? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
+    cardColor: Color = Color.Unspecified,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     item(key = key, contentType = "settings-section") {
@@ -176,6 +178,7 @@ fun LazyListScope.settingsSection(
             header = header,
             description = description,
             footer = footer,
+            cardColor = cardColor,
             rows = rows,
         )
     }
@@ -200,6 +203,7 @@ fun SettingsSection(
     header: String? = null,
     description: String? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
+    cardColor: Color = Color.Unspecified,
     rows: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -218,7 +222,7 @@ fun SettingsSection(
         }
         // The desktop's card: flat fill inside a hairline border, small radius.
         Surface(
-            color = OpenCodeTheme.colors.groupedCard,
+            color = if (cardColor == Color.Unspecified) OpenCodeTheme.colors.groupedCard else cardColor,
             shape = RoundedCornerShape(OpenCodeRadius.card),
             border = BorderStroke(1.dp, OpenCodeTheme.colors.border),
             modifier = Modifier.fillMaxWidth(),

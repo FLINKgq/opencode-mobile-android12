@@ -166,7 +166,7 @@ fun ExperimentalSettingsRow(modifier: Modifier = Modifier, onClick: () -> Unit) 
         if (enabled[index]) on += 1
     }
     val badge = if (all) stringResource(R.string.settings_experimental_all_on) else if (on == 0) null else pluralStringResource(R.plurals.settings_experimental_on_count, on, on)
-    SettingsRow(stringResource(R.string.settings_experimental_title), "flask.fill", SettingsTint.Gray, modifier = modifier, badge = badge, onClick = onClick)
+    SettingsRow(stringResource(R.string.settings_experimental_title), "flask", SettingsTint.Gray, modifier = modifier, badge = badge, onClick = onClick)
 }
 
 val ExperimentalGroup.tint: SettingsTint
