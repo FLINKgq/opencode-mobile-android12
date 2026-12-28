@@ -69,6 +69,8 @@ Java_ai_opencode_feature_composer_WhisperNative_transcribe(
     params.print_realtime = false;
     params.print_timestamps = false;
     params.suppress_nst = true;
+    // Default temperature fallback can rerun a noisy recording six times; allow one retry at most.
+    params.temperature_inc = 0.4f;
     params.abort_callback = cancelled;
     params.abort_callback_user_data = &cancellation;
 

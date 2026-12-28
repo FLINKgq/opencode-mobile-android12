@@ -21,6 +21,23 @@ FetchContent_Declare(whisper
 )
 FetchContent_MakeAvailable(whisper)
 
+# Upstream sets exp_n_audio_ctx only after language auto-detection, so "auto" first encodes a
+# full padded 30-second window on top of the real one. Apply the window limit beforehand.
+set(WHISPER_CPP_SOURCE "${whisper_SOURCE_DIR}/src/whisper.cpp")
+file(READ "${WHISPER_CPP_SOURCE}" WHISPER_CPP_CONTENT)
+set(WHISPER_AUDIO_CTX_BLOCK "    // overwrite audio_ctx, max allowed is hparams.n_audio_ctx\n    if (params.audio_ctx > whisper_n_audio_ctx(ctx)) {\n        WHISPER_LOG_ERROR(\"%s: audio_ctx is larger than the maximum allowed (%d > %d)\\n\", __func__, params.audio_ctx, whisper_n_audio_ctx(ctx));\n        return -5;\n    }\n    state->exp_n_audio_ctx = params.audio_ctx;\n")
+set(WHISPER_AUTO_DETECT_ANCHOR "    // auto-detect language if not specified\n")
+string(FIND "${WHISPER_CPP_CONTENT}" "${WHISPER_AUDIO_CTX_BLOCK}" AUDIO_CTX_POS)
+string(FIND "${WHISPER_CPP_CONTENT}" "${WHISPER_AUTO_DETECT_ANCHOR}" DETECT_POS)
+if(AUDIO_CTX_POS EQUAL -1 OR DETECT_POS EQUAL -1)
+    message(FATAL_ERROR "whisper.cpp audio_ctx patch anchors not found")
+endif()
+if(AUDIO_CTX_POS GREATER DETECT_POS)
+    string(REPLACE "${WHISPER_AUDIO_CTX_BLOCK}" "" WHISPER_CPP_CONTENT "${WHISPER_CPP_CONTENT}")
+    string(REPLACE "${WHISPER_AUTO_DETECT_ANCHOR}" "${WHISPER_AUDIO_CTX_BLOCK}\n${WHISPER_AUTO_DETECT_ANCHOR}" WHISPER_CPP_CONTENT "${WHISPER_CPP_CONTENT}")
+    file(WRITE "${WHISPER_CPP_SOURCE}" "${WHISPER_CPP_CONTENT}")
+endif()
+
 add_library(opencode_whisper SHARED whisper_jni.cpp)
 target_compile_features(opencode_whisper PRIVATE cxx_std_17)
 target_link_libraries(opencode_whisper PRIVATE whisper)
