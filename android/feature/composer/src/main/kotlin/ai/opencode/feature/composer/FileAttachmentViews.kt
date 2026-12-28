@@ -9,7 +9,6 @@ import ai.opencode.core.ui.appFormattingLocale
 import ai.opencode.feature.media.mediaZoomSource
 import ai.opencode.feature.media.FileAttachmentCard
 import ai.opencode.feature.media.FileAttachmentDetail
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -79,16 +78,18 @@ fun ComposerFileChip(
     val fileDescription = stringResource(R.string.composer_file_attachment_description, file.name)
     val open = onOpen?.takeIf { ComposerPhotoViewer.isVisualFile(file) }
     val action = if (retries) onRetry else open
+    val shape = RoundedCornerShape(cornerRadius)
     FileAttachmentCard(
         name = file.name,
         mime = file.mime,
+        shape = shape,
+        surfaceColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         width = ComposerFileChip.width,
         height = ComposerFileChip.height,
         detailLines = if (file.isFailed) 2 else 1,
         modifier = modifier
             .then(if (open != null) Modifier.mediaZoomSource(ComposerPhotoViewer.mediaID(file.id.toString()), cornerRadius) else Modifier)
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clip(shape)
             .then(if (action != null) Modifier.clickable(role = Role.Button, onClick = action) else Modifier)
             .clearAndSetSemantics {
                 contentDescription = if (retries) retryDescription else fileDescription

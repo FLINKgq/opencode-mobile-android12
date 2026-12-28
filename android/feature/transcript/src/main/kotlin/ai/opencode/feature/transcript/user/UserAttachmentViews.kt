@@ -110,6 +110,8 @@ private fun FileChip(file: OpenCodeTranscriptFile, onOpen: ((AgentFileReference)
     FileAttachmentCard(
         name = file.name,
         mime = file.mime,
+        shape = shape,
+        surfaceColor = cardFill(),
         modifier = Modifier
             .then(
                 if (ref != null && open != null) {
@@ -120,7 +122,6 @@ private fun FileChip(file: OpenCodeTranscriptFile, onOpen: ((AgentFileReference)
                 } else Modifier,
             )
             .clip(shape)
-            .background(cardFill(), shape)
             .then(if (open != null && ref != null) Modifier.mediaZoomSource(ref.zoomSourceID, TranscriptMetrics.cardCornerRadius)
                 .clickable(onClickLabel = openFileLabel, onClick = open) else Modifier)
             .semantics(mergeDescendants = true) {

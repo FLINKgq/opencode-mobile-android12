@@ -735,10 +735,11 @@ fun PendingAttachmentsRow(
                         FileAttachmentCard(
                             name = name,
                             mime = attachment.mime,
+                            shape = RoundedCornerShape(ComposerFileChip.cornerRadius),
+                            surfaceColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             width = ComposerFileChip.width,
                             height = ComposerFileChip.height,
                             modifier = Modifier
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(ComposerFileChip.cornerRadius))
                                 .clearAndSetSemantics { contentDescription = fileDescription }
                                 .testTag("pending-file-$name"),
                         ) {

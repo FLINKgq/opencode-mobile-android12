@@ -297,10 +297,11 @@ internal fun TranscriptMediaFileChip(file: OpenCodeTranscriptFile, corners: User
     FileAttachmentCard(
         name = file.name,
         mime = file.mime,
+        shape = shape,
+        surfaceColor = cardFill(),
         isUnavailable = isUnavailable,
         modifier = Modifier
             .clip(shape)
-            .background(cardFill(), shape)
             .clearAndSetSemantics {
                 contentDescription = attachedFileDescription
                 stateDescription = label
