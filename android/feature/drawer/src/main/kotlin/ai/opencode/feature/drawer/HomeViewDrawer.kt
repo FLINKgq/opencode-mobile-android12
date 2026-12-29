@@ -105,6 +105,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -137,9 +138,8 @@ import kotlin.math.min
  * Settings at its bottom), the list's inputs and selection mode's bar. The container
  * (`SessionDrawerContainer`) places [HomeDrawer] in its drawer slot.
  *
- * The title and search, and New Session and Settings, lie over the list rather than beside it:
- * rows scroll on beneath them and soften into their edges, and they set the list's content
- * padding, so the first row starts below the title and the last scrolls clear of the controls.
+ * Rows soften beneath the title as they scroll. The footer has its own space below the list
+ * viewport, with room between the last visible row and the controls.
  *
  * The drawer always draws its own footer wash. `drawerControlsRaisedTargets` is n/a: the controls
  * draw above the list, so Compose's hit testing already gives the part of New Session and Settings
@@ -212,6 +212,7 @@ fun HomeDrawer(
     var controlsHeight by remember { mutableFloatStateOf(DrawerTunables.footerHeight.value) }
     val controlsReach = (controlsHeight * DrawerTunables.controlsReach.coerceIn(0f, 1f)).dp
     val footerBottom = DrawerFooterBottom
+    val listBottomInset = controlsHeight.dp + insetBottom + footerBottom + DrawerTunables.bottomGap
 
     // Selection mode: while rows are chosen a tap adds or removes one, and system back, ✕ or the
     // drawer closing ends it.
@@ -313,14 +314,11 @@ fun HomeDrawer(
             .fillMaxSize()
             .background(colors.drawerCanvas)
             // TalkBack reads top to bottom, list and bottom bar: the title and search, the list,
-            // then Settings and New Session. The bands lie over the full-height list, so without an
-            // order TalkBack read the controls first.
+            // then Settings and New Session.
             .semantics { isTraversalGroup = true },
     ) {
-        val listPadding = PaddingValues(
-            top = headerHeight.dp + DrawerTunables.topGap,
-            bottom = controlsHeight.dp + insetBottom + footerBottom + DrawerTunables.bottomGap,
-        )
+        val listPadding = PaddingValues(top = headerHeight.dp + DrawerTunables.topGap)
+        val listViewport = Modifier.fillMaxSize().padding(bottom = listBottomInset).clipToBounds()
         // TalkBack reads only the Archived page while it covers the list and its title band.
         val beneathArchived = (if (viewState.showsArchived) Modifier.clearAndSetSemantics {} else Modifier)
             .archivedBeneath(archivedTransition, reducedMotion, rtl = LocalLayoutDirection.current == LayoutDirection.Rtl)
@@ -335,7 +333,7 @@ fun HomeDrawer(
             held = selection::toggle,
             openCatchUp = viewState::openCatchUp,
             openArchived = openArchived,
-            modifier = Modifier.fillMaxSize().then(beneathArchived),
+            modifier = listViewport.then(beneathArchived),
         ) else DrawerListView(
             store = store,
             pinDrag = pinDrag,
@@ -347,14 +345,14 @@ fun HomeDrawer(
             catchUpFocusRequests = viewState.catchUpFocusRequests,
             actions = actions,
             contentPadding = listPadding,
-            modifier = Modifier.fillMaxSize().then(beneathArchived),
+            modifier = listViewport.then(beneathArchived),
         )
         // The list as the drawer's pan sees it: between the title band and the controls, which take
         // their own touches.
         Spacer(
             Modifier
                 .fillMaxSize()
-                .padding(top = headerHeight.dp, bottom = controlsHeight.dp + insetBottom + footerBottom)
+                .padding(top = headerHeight.dp, bottom = listBottomInset)
                 .drawerPanList(viewState.panRegions),
         )
 
@@ -422,8 +420,8 @@ fun HomeDrawer(
             },
             held = selection::toggle,
             onBack = { viewState.showsArchived = false },
-            contentPadding = PaddingValues(top = insetTop + DrawerHeaderTop, bottom = listPadding.calculateBottomPadding()),
-            modifier = Modifier
+            contentPadding = PaddingValues(top = insetTop + DrawerHeaderTop),
+            modifier = listViewport
                 .archivedPage(archivedTransition, reducedMotion, rtl = LocalLayoutDirection.current == LayoutDirection.Rtl)
                 .then(if (viewState.showsArchived) Modifier.swallowingTouches() else Modifier),
             header = if (selection.isActive) {
@@ -438,7 +436,7 @@ fun HomeDrawer(
             Modifier
                 .align(Alignment.BottomStart)
                 .padding(horizontal = DrawerMetrics.rowEdge)
-                .padding(bottom = controlsHeight.dp + insetBottom + footerBottom + 12.dp),
+                .padding(bottom = listBottomInset),
         ) {
             OpenCodeNotice(it.title, detail = it.detail, modifier = Modifier.testTag("drawer-failure-notice"))
         }
@@ -454,8 +452,6 @@ fun HomeDrawer(
                     traversalIndex = 1f
                 },
         ) {
-            // From the buttons' top edge to the screen's bottom: rows run on behind their upper
-            // part (`controlsReach`), then fade into the drawer's colour.
             DrawerFooterBackdrop(
                 opaque = hardBottomEdge,
                 reach = controlsReach,

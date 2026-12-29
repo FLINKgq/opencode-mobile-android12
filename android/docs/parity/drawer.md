@@ -82,6 +82,8 @@ Status values: `todo`, `partial: <what is missing>`, `done`, `n/a: <reason and w
 
 Android widens the compact session drawer and gives its rows and lower controls more space. The footer places Settings and the optional call control at the leading edge and New Session at the trailing edge.
 
+Android clips the session lists above the footer, including the inbox and archive. Rows scroll in their own viewport with a gap above the buttons.
+
 ## Tests
 
 Ported from iOS `OpenCodeTests/` into `feature/drawer/src/test` (JVM, iOS class/method names; one

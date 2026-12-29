@@ -352,7 +352,7 @@ object DrawerTunables {
     /** Bottom edge. */
     val bottomEdge: DrawerEdgeStyle = DrawerEdgeStyle.Soft
     /** Rows under the buttons (× their height). */
-    const val controlsReach: Float = 0.5f
+    const val controlsReach: Float = 0f
     /** Bottom edge mode. */
     val bottomMode: DrawerBottomEdgeMode = DrawerBottomEdgeMode.System
     /** Fade above the buttons. */
