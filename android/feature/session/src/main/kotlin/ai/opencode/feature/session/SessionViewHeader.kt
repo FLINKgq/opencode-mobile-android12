@@ -118,7 +118,7 @@ internal data class SessionHeaderModel(
     val sessionTitle: String?,
     val familyRootID: String?,
     val goQuota: GoQuotaState,
-    val quotaDirectory: String?,
+    val quotaServerID: String,
     /** What Rename starts from: the server's title, or nothing while the session reads as its first prompt. */
     val renameTitle: String = "",
     val draftDirectory: String? = null,
@@ -150,7 +150,7 @@ internal data class SessionHeaderModel(
                 sessionTitle = state.session?.title,
                 familyRootID = state.familyRootID,
                 goQuota = state.goQuota,
-                quotaDirectory = state.effectiveDirectory,
+                quotaServerID = state.server.persistenceID,
                 renameTitle = state.session?.let { if (it.isUntitled) "" else it.title }.orEmpty(),
                 draftDirectory = state.effectiveDirectory.takeIf { isDraft },
             )
@@ -243,8 +243,8 @@ internal fun SessionHeaderControls(
             }
             if (showsSessionMenu || holdsSessionMenuSlot) {
                 val refreshQuota = { store.send(Action.RefreshGoQuota) }
-                LaunchedEffect(model.identity, model.quotaDirectory, model.isBusy) {
-                    if (!model.isBusy) refreshQuota()
+                LaunchedEffect(model.identity, model.quotaServerID, model.isBusy) {
+                    if (!model.isBusy || model.goQuota !is GoQuotaState.Available) refreshQuota()
                 }
                 SessionGoQuotaButton(model.goQuota, refreshQuota)
             }

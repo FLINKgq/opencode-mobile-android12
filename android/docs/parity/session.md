@@ -185,3 +185,5 @@ received actions when asked rather than as they arrive (TCA reduces them on arri
 call `skipReceivedActions()`/`settle()` before moving a clock or opening a gate for that reason.
 
 Android divergence: the chat header puts a three-window OpenCode Go quota indicator in the former context gauge slot. The session menu remains a separate button, and Session Info still shows context usage.
+
+The Android header caches the last OpenCode Go quota from the default workspace of each connected server, so a different chat can draw the meter before the next refresh.

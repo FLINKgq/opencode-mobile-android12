@@ -52,7 +52,6 @@ android {
             isProfileable = true
         }
     }
-    sourceSets.getByName("optimized").res.srcDir("src/debug/res")
     buildFeatures {
         buildConfig = true
     }

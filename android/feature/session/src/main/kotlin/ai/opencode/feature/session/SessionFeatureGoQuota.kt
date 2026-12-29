@@ -1,5 +1,6 @@
 package ai.opencode.feature.session
 
+import ai.opencode.core.sharing.SharedKey
 import ai.opencode.core.store.Effect
 import ai.opencode.core.store.Reduced
 import ai.opencode.core.store.cancellable
@@ -9,6 +10,10 @@ import ai.opencode.feature.session.SessionFeature.State
 import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.model.OpenCodeGoQuota
 
+internal object GoQuotaCache {
+    val key = SharedKey.appStorage<Map<String, OpenCodeGoQuota>>("openCodeGoQuotaByServer", emptyMap())
+}
+
 sealed interface GoQuotaState {
     data object Loading : GoQuotaState
     data object Unavailable : GoQuotaState
@@ -16,31 +21,39 @@ sealed interface GoQuotaState {
     data class Available(val quota: OpenCodeGoQuota) : GoQuotaState
 }
 
+internal val State.goQuota: GoQuotaState
+    get() = savedGoQuota.value[server.persistenceID]?.let { GoQuotaState.Available(it) }
+        ?: goQuotaResult?.takeIf { it.serverID == server.persistenceID }?.result
+        ?: GoQuotaState.Loading
+
 internal fun SessionFeature.reduceGoQuota(state: State, action: Action): Reduced<State, Action>? = when (action) {
     Action.RefreshGoQuota -> {
         val client = openCodeClient
         val server = state.server
-        val identity = state.taskIdentity
-        val directory = state.effectiveDirectory
-        val loading = if (state.goQuota is GoQuotaState.Available) state.goQuota else GoQuotaState.Loading
         Reduced(
-            state.copy(goQuota = loading),
+            state.copy(goQuotaResult = null),
             Effect.run<Action> { send ->
                 val result = try {
-                    client.goQuota(server, directory)?.let { GoQuotaState.Available(it) } ?: GoQuotaState.Unavailable
+                    // The connected server's default workspace is the account shown in every chat header.
+                    client.goQuota(server, null)?.let { GoQuotaState.Available(it) } ?: GoQuotaState.Unavailable
                 } catch (error: OpenCodeClientError) {
                     if (error.isUnsupported) GoQuotaState.Unavailable else GoQuotaState.Failed
                 }
-                send(Action.GoQuotaLoaded(identity, directory, result))
+                send(Action.GoQuotaLoaded(server.persistenceID, result))
             }.cancellable(CancelID.GoQuota, cancelInFlight = true),
         )
     }
 
     is Action.GoQuotaLoaded -> {
-        if (state.taskIdentity == action.identity && state.effectiveDirectory == action.directory) {
-            Reduced(state.copy(goQuota = action.result))
-        } else {
+        if (state.server.persistenceID != action.serverID) {
             Reduced(state)
+        } else {
+            when (val result = action.result) {
+                is GoQuotaState.Available -> state.savedGoQuota.update { it + (action.serverID to result.quota) }
+                GoQuotaState.Unavailable -> state.savedGoQuota.update { it - action.serverID }
+                GoQuotaState.Failed, GoQuotaState.Loading -> Unit
+            }
+            Reduced(state.copy(goQuotaResult = action))
         }
     }
 

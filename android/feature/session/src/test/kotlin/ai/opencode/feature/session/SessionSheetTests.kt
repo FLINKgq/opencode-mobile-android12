@@ -27,6 +27,7 @@ import ai.opencode.server.model.OpenCodeCompaction
 import ai.opencode.server.model.OpenCodeContextReading
 import ai.opencode.server.model.OpenCodeContextUsage
 import ai.opencode.server.model.OpenCodeExportFormat
+import ai.opencode.server.model.OpenCodeGoQuota
 import ai.opencode.server.model.OpenCodeModel
 import ai.opencode.server.model.OpenCodeModelCatalog
 import ai.opencode.server.model.OpenCodeModelRef
@@ -126,6 +127,33 @@ class SessionSheetTests {
             val name = if (tint == red) "red" else if (tint == primary) "neutral" else "orange"
             assertEquals("fraction $fraction", expected, name)
         }
+    }
+
+    @Test fun goQuotaPersistsAcrossChatsAndSurvivesATransientRefreshFailure() = sessionTest { h ->
+        val window = OpenCodeGoQuota.Window(percent = 25.0, limited = false, resetsAt = 100_000)
+        val quota = OpenCodeGoQuota(rolling = window, weekly = window, monthly = window)
+        val available = GoQuotaState.Available(quota)
+        val loaded = Action.GoQuotaLoaded(server.persistenceID, available)
+        val first = h.sheetStore {
+            client { copy(goQuota = { _, directory ->
+                assertNull(directory)
+                quota
+            }) }
+        }
+        first.send(Action.RefreshGoQuota)
+        first.receive(Action.GoQuotaLoaded::class) { it.copy(goQuotaResult = loaded) }
+
+        val next = h.sheetStore(session(id = "ses_other")) {
+            client { copy(goQuota = { _, _ -> throw OpenCodeClientError("Connection lost") }) }
+        }
+        assertEquals(available, SessionHeaderModel.from(next.state).goQuota)
+        next.send(Action.RefreshGoQuota)
+        val failed = Action.GoQuotaLoaded(server.persistenceID, GoQuotaState.Failed)
+        next.receive(Action.GoQuotaLoaded::class) { it.copy(goQuotaResult = failed) }
+        assertEquals(available, SessionHeaderModel.from(next.state).goQuota)
+
+        val differentServer = h.sheetState().copy(server = server.copy(url = "http://localhost:10"))
+        assertEquals(GoQuotaState.Loading, SessionHeaderModel.from(differentServer).goQuota)
     }
 
     @Test fun pageRefreshReadsContextAndInconclusiveReadsKeepIt() = sessionTest { h ->

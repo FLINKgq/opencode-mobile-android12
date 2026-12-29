@@ -79,6 +79,7 @@ import ai.opencode.server.model.OpenCodeRunError
 import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeSessionFamily
 import ai.opencode.server.model.OpenCodeGoal
+import ai.opencode.server.model.OpenCodeGoQuota
 import ai.opencode.server.model.OpenCodeJob
 import ai.opencode.server.model.OpenCodeShell
 import ai.opencode.server.model.OpenCodeToolCall
@@ -120,7 +121,6 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         val navigationID: Int = 0,
         /** Home assigns a fresh value per screen move (`detailGeneration`). */
         val visit: Int = 0,
-        val goQuota: GoQuotaState = GoQuotaState.Loading,
         val isVisible: Boolean = false,
         /** What was on screen when the reader last left, until the read after their return settles it. */
         val newMessagesBaseline: Set<String>? = null,
@@ -321,6 +321,8 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         val voiceServer: Shared<VoiceServerChoice> = shared(VoiceSharedKeys.voiceServerChoice),
         val serverVoiceSupportByServer: Shared<Map<String, ServerVoiceSupport>> = shared(VoiceSharedKeys.serverVoiceSupportByServer),
         val voiceModelsByServer: Shared<Map<String, ServerVoiceModelsAnswer>> = shared(VoiceSharedKeys.voiceModelsByServer),
+        val savedGoQuota: Shared<Map<String, OpenCodeGoQuota>> = shared(GoQuotaCache.key),
+        val goQuotaResult: Action.GoQuotaLoaded? = null,
         val uploadUnsupportedServerIDs: Shared<Set<String>> = shared(SharedKeys.uploadUnsupportedServerIDs),
         val returnKeySends: Shared<Boolean> = shared(SharedKeys.returnKeySends),
         val sendVoiceAsAudio: Shared<Boolean> = shared(SharedKeys.sendVoiceAsAudio),
@@ -545,8 +547,7 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
     sealed interface Action {
         data object RefreshGoQuota : Action
         data class GoQuotaLoaded(
-            val identity: State.TaskIdentity,
-            val directory: String?,
+            val serverID: String,
             val result: GoQuotaState,
         ) : Action
 
