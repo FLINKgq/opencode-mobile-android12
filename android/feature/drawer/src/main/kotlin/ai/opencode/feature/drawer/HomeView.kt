@@ -128,7 +128,7 @@ fun HomeView(
         val usesSidebar = maxWidth >= SidebarMetrics.minimumWindowWidth && maxHeight >= SidebarMetrics.minimumWindowHeight
         // Android: Material's modal drawer width (at most 360 dp, leaving 56 dp of the
         // session beside it to tap shut).
-        val drawerWidth = if (usesSidebar) SidebarMetrics.width else min(maxWidth - 56.dp, 360.dp)
+        val drawerWidth = if (usesSidebar) SidebarMetrics.width else min((maxWidth - 36.dp).coerceAtLeast(0.dp), 388.dp)
         SettingsPresentation(
             isShown = settingsShown,
             atRoot = settingsAtRoot,

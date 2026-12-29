@@ -121,6 +121,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -152,11 +153,7 @@ import kotlin.math.min
  */
 private val DrawerHeaderTop: Dp = 8.dp
 
-/**
- * New Session and Settings centred on the resting composer's line (`ComposerTunables.bottomGap` 0 +
- * (bar 56 − footer 50) / 2).
- */
-private val DrawerFooterBottom: Dp = ((ComposerTunables.barHeight - DrawerTunables.footerHeight.value) / 2).dp
+private val DrawerFooterBottom = 12.dp
 
 /**
  * The session drawer's panel: everything inside the drawer, for the container's `drawer` slot.
@@ -316,7 +313,7 @@ fun HomeDrawer(
             .fillMaxSize()
             .background(colors.drawerCanvas)
             // TalkBack reads top to bottom, list and bottom bar: the title and search, the list,
-            // then New Session and Settings. The bands lie over the full-height list, so without an
+            // then Settings and New Session. The bands lie over the full-height list, so without an
             // order TalkBack read the controls first.
             .semantics { isTraversalGroup = true },
     ) {
@@ -473,17 +470,17 @@ fun HomeDrawer(
                     // Their band takes its own touches, the disabled pill's included.
                     .swallowingTouches(),
             ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .onSizeChanged { controlsHeight = it.height / density.density },
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DrawerNewSessionButton(enabled = !disconnected, onClick = viewState::startNewSessionFromDrawer)
-                Spacer(Modifier.weight(1f))
-                DrawerFooterTrailing(store, disconnected, reducedMotion, onOpenSettings = viewState::openSettings)
-            }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { controlsHeight = it.height / density.density },
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DrawerFooterLeading(store, disconnected, reducedMotion, onOpenSettings = viewState::openSettings)
+                    Spacer(Modifier.weight(1f))
+                    DrawerNewSessionButton(enabled = !disconnected, onClick = viewState::startNewSessionFromDrawer)
+                }
             }
         }
     }
@@ -584,6 +581,7 @@ private fun DrawerNewSessionButton(enabled: Boolean, onClick: () -> Unit) {
                 style = OpenCodeTextStyles.subheadline.copy(fontWeight = FontWeight.Medium),
                 color = tint,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -597,13 +595,13 @@ private fun Modifier.swallowingTouches(): Modifier = pointerInput(Unit) {
 }
 
 /**
- * The footer's trailing controls: the call button and Settings in one tonal capsule, the New
+ * The footer's leading controls: Settings and the call button in one tonal capsule, the New
  * Session pill's colour and height, each a `footerHeight` square. Without the call button (during a
  * call, or Voice not set up) the capsule is Settings' circle alone: Settings keeps its place, and
  * the call's half folds into it.
  */
 @Composable
-private fun DrawerFooterTrailing(
+private fun DrawerFooterLeading(
     store: StoreOf<HomeFeature.State, HomeFeature.Action>,
     disconnected: Boolean,
     reducedMotion: Boolean,
@@ -621,13 +619,13 @@ private fun DrawerFooterTrailing(
         }
     }
     val square = DrawerTunables.footerHeight
-    Box(contentAlignment = Alignment.CenterEnd) {
+    Box(contentAlignment = Alignment.CenterStart) {
         if (offersCall) {
-            // The call's half stands left of Settings, shown or not, so a call ending with the
+            // The call's half follows Settings, shown or not, so a call ending with the
             // drawer open lands back there. The circle a floating call breaks out of and lands in,
             // as the composer's call button's.
             Box(
-                Modifier.align(Alignment.CenterEnd).offset(x = -square).size(square),
+                Modifier.align(Alignment.CenterStart).offset(x = square).size(square),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.size(ComposerTunables.buttonDiameter.dp).floatingCallDrawerButton())
@@ -641,19 +639,27 @@ private fun DrawerFooterTrailing(
             contentColor = OpenCodeTheme.colors.text,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                OpenCodeIconButton(
+                    symbol = SFSymbol.GearshapeFill,
+                    contentDescription = stringResource(CoreR.string.common_settings),
+                    onClick = onOpenSettings,
+                    style = OpenCodeIconButtonStyle.Standard,
+                    size = square,
+                    modifier = Modifier.testTag("drawer-settings"),
+                )
                 AnimatedVisibility(
                     visible = offersCall && showsCall,
                     // The call button comes on layout and goes on collapse.
                     enter = if (reducedMotion) {
                         fadeIn(MotionRole.Layout.animation(reduceMotion = true))
                     } else {
-                        expandHorizontally(MotionRole.Layout.animation(visibilityThreshold = IntSize.VisibilityThreshold), expandFrom = Alignment.End) +
+                        expandHorizontally(MotionRole.Layout.animation(visibilityThreshold = IntSize.VisibilityThreshold), expandFrom = Alignment.Start) +
                             fadeIn(MotionRole.Layout.animation())
                     },
                     exit = if (reducedMotion) {
                         fadeOut(MotionRole.Layout.animation(MotionPhase.Exit, reduceMotion = true))
                     } else {
-                        shrinkHorizontally(MotionRole.Layout.animation(MotionPhase.Exit, visibilityThreshold = IntSize.VisibilityThreshold), shrinkTowards = Alignment.End) +
+                        shrinkHorizontally(MotionRole.Layout.animation(MotionPhase.Exit, visibilityThreshold = IntSize.VisibilityThreshold), shrinkTowards = Alignment.Start) +
                             fadeOut(MotionRole.Layout.animation(MotionPhase.Exit))
                     },
                 ) {
@@ -671,14 +677,6 @@ private fun DrawerFooterTrailing(
                         modifier = Modifier.testTag("drawer-call"),
                     )
                 }
-                OpenCodeIconButton(
-                    symbol = SFSymbol.GearshapeFill,
-                    contentDescription = stringResource(CoreR.string.common_settings),
-                    onClick = onOpenSettings,
-                    style = OpenCodeIconButtonStyle.Standard,
-                    size = square,
-                    modifier = Modifier.testTag("drawer-settings"),
-                )
             }
         }
     }

@@ -50,9 +50,9 @@ class DrawerSpacingTests {
         // and rows are 48 dp touch targets.
         val shipped: List<Triple<String, Dp, Float>> = listOf(
             Triple("drawer.row.height", DrawerTunables.rowHeight, 48f),
-            Triple("drawer.row.gap", DrawerTunables.rowGap, 0f),
-            Triple("drawer.row.edge", DrawerTunables.rowEdge, 10f),
-            Triple("drawer.row.textInset", DrawerTunables.textInset, 10f),
+            Triple("drawer.row.gap", DrawerTunables.rowGap, 2f),
+            Triple("drawer.row.edge", DrawerTunables.rowEdge, 12f),
+            Triple("drawer.row.textInset", DrawerTunables.textInset, 12f),
             Triple("drawer.row.trailingInset", DrawerTunables.trailingInset, 12f),
             Triple("drawer.row.cornerRadius", DrawerTunables.rowCornerRadius, 6f),
             Triple("drawer.section.above", DrawerTunables.sectionAbove, 18f),
@@ -94,10 +94,10 @@ class DrawerSpacingTests {
         assertEquals(DrawerTextStyle.Headline.font, DrawerTextStyle.Headline.heading)
 
         // The metrics are those values, the one leading edge among them.
-        assertEquals(10.dp, DrawerMetrics.rowEdge)
-        assertEquals(10.dp, DrawerMetrics.textInset)
+        assertEquals(12.dp, DrawerMetrics.rowEdge)
+        assertEquals(12.dp, DrawerMetrics.textInset)
         assertEquals(12.dp, DrawerMetrics.trailingInset)
-        assertEquals(20.dp, DrawerMetrics.leadingEdge)
+        assertEquals(24.dp, DrawerMetrics.leadingEdge)
         assertEquals(6.dp, DrawerMetrics.rowCornerRadius)
         assertEquals(48.dp, DrawerMetrics.rowHeight)
     }

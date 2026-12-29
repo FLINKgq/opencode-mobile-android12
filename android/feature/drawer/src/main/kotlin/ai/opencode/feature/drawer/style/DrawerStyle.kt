@@ -214,11 +214,11 @@ object DrawerTunables {
     /** Row height: Android's 48 dp minimum touch target; rows touch, so the row is the target. */
     val rowHeight: Dp = 48.dp
     /** Gap between rows. */
-    val rowGap: Dp = 0.dp
+    val rowGap: Dp = 2.dp
     /** Highlight from the sides. */
-    val rowEdge: Dp = 10.dp
+    val rowEdge: Dp = 12.dp
     /** Text inside the highlight. */
-    val textInset: Dp = 10.dp
+    val textInset: Dp = 12.dp
     /** Status inside the highlight. */
     val trailingInset: Dp = 12.dp
     /** Highlight corner radius. */
