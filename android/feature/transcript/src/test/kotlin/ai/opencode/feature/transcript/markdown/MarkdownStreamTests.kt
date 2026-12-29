@@ -231,6 +231,8 @@ class MarkdownStreamTests {
             "**Bold heading:** details" to "**Bold heading:** details",
             "***both" to "***both***",
             "~~gone" to "~~gone~~",
+            "Ready in ~" to "Ready in ~",
+            "Ready in ~1–2 minutes. Please wait." to "Ready in ~1–2 minutes. Please wait.",
             "snake_case_name" to "snake_case_name",
             "costs \$5 and **x" to "costs \$5 and **x**",
             "`a` and `b" to "`a` and `b`",
@@ -239,6 +241,16 @@ class MarkdownStreamTests {
             "Café **naïve" to "Café **naïve**",
         )) {
             assertEquals(raw, healed, MarkdownTailHeal.heal(raw))
+        }
+    }
+
+    @Test fun singleTildesRemainLiteralDuringAndAfterStreaming() {
+        val source = "Ready in (~1–2 minutes). ~~Old estimate~~. Wait ~5 minutes."
+        val stream = MarkdownStream(inlineCache = null)
+        for (streaming in listOf(true, false)) {
+            val rendered = (stream.update(source, streaming).single().kind as Kind.Paragraph).text
+            assertEquals("Ready in (~1–2 minutes). Old estimate. Wait ~5 minutes.", rendered.text)
+            assertEquals(listOf("Old estimate"), rendered.runs.filter { it.strikethrough }.map { it.text })
         }
     }
 

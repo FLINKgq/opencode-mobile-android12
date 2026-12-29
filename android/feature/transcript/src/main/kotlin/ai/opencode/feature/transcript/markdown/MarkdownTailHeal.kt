@@ -128,7 +128,7 @@ object MarkdownTailHeal {
         if (lastChar == '*' || lastChar == '_' || lastChar == '~') {
             var start = text.length
             while (start > 0 && text[start - 1] == lastChar) start--
-            if (start == 0 || isSpace(text[start - 1])) {
+            if ((lastChar != '~' || text.length - start == 2) && (start == 0 || isSpace(text[start - 1]))) {
                 var cut = start
                 while (cut > 0 && (text[cut - 1] == ' ' || text[cut - 1] == '\t')) cut--
                 heal = compose(heal, Edit(text.length - cut, ""))
@@ -195,6 +195,10 @@ object MarkdownTailHeal {
             if (c == '*' || c == '_' || c == '~') {
                 var run = 1
                 while (i + run < n && text[i + run] == c) run++
+                if (c == '~' && run != 2) {
+                    i += run
+                    continue
+                }
                 val prev = at(i - 1)
                 val next = at(i + run)
                 val isUnderscore = c == '_'
@@ -204,10 +208,6 @@ object MarkdownTailHeal {
                     !(isSingleStar && isAlnum(prev) && !wordHadEm)
                 val canClose = !isSpace(prev) && !(isUnderscore && isAlnum(next))
                 if (c == '*' && (run >= 2 || canOpen)) wordHadEm = true
-                if (c == '~' && run > 2) {
-                    i += run
-                    continue
-                }
                 var remaining = run
                 if (canClose) {
                     while (remaining > 0 && stack.isNotEmpty()) {
