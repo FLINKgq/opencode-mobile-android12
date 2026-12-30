@@ -137,6 +137,9 @@ class OnePickerTests {
         val deepSeek = OnePickerProviderMark.resolvedAssetName("opencode-go", null, "deepseek-v4.1-flash")
         assertEquals(Color(0xFF8DA8FF), OnePickerProviderMark.brandColor(deepSeek, dark = true))
         assertEquals(Color(0xFF4059CE), OnePickerProviderMark.brandColor(deepSeek, dark = false))
+        assertEquals(Color(0xFFA98CFF), OnePickerProviderMark.activityColor(deepSeek, dark = true))
+        assertEquals(Color(0xFF6C48D8), OnePickerProviderMark.activityColor(deepSeek, dark = false))
+        assertEquals(Color.White, OnePickerProviderMark.activityColor(gpt, dark = true))
     }
 
     // 120 Hz motion audit.

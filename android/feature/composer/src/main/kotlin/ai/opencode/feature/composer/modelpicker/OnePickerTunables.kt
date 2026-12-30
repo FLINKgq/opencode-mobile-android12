@@ -196,6 +196,12 @@ object OnePickerProviderMark {
         else -> null
     }
 
+    /** The activity orb's stroke tint: the brand tint, except DeepSeek's leans violet. */
+    fun activityColor(asset: String?, dark: Boolean): Color? = when (asset) {
+        "provider-deepseek" -> if (dark) Color(0xFFA98CFF) else Color(0xFF6C48D8)
+        else -> brandColor(asset, dark)
+    }
+
     /** The uppercase initial for the filled fallback mark. */
     fun fallbackInitial(providerID: String): String {
         val title = ModelProviderGroup.canonicalVendorTitle(providerID).trim()

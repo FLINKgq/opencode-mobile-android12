@@ -263,7 +263,7 @@ fun SessionView(
     val modelMark = remember(modelRef, models) {
         modelRef?.let { OnePickerProviderMark.resolvedAssetName(it.providerID, models.model(it)?.canonicalProviderID, it.id) }
     }
-    val activityColor = OnePickerProviderMark.brandColor(modelMark, colors.isDark) ?: colors.secondaryText
+    val activityColor = OnePickerProviderMark.activityColor(modelMark, colors.isDark) ?: colors.secondaryText
     val errorMessage by store.observe { it.errorMessage }
     val identity by store.observe { it.transcriptIdentity }
     val showsSessionMedia by store.observe { it.sessionMediaFilter != null }
