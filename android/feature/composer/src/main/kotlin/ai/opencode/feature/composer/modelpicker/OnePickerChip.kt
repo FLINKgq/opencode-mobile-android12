@@ -5,6 +5,7 @@ import ai.opencode.core.motion.MotionRollDirection
 import ai.opencode.core.motion.MotionTransition
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.ui.OpenCodeIcon
+import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
@@ -19,15 +20,21 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -88,6 +95,8 @@ fun OnePickerChip(
     val level = state.currentLevel
     val value = listOfNotNull(key.shortName, scale?.let { ModelLevelScale.label(level) }).joinToString(", ")
     val textMeasurer = rememberTextMeasurer()
+    val interactions = remember { MutableInteractionSource() }
+    val horizontalPadding = 8.dp
 
     BoxWithConstraints(
         modifier
@@ -106,7 +115,13 @@ fun OnePickerChip(
             // The target sits [targetDrop] below the ink: the chip's touch and TalkBack bounds move
             // down and its ink moves back up.
             .offset(y = targetDrop)
-            .clickable(enabled = isEnabled, role = Role.Button) { onOpen() }
+            .clickable(
+                interactionSource = interactions,
+                indication = null,
+                enabled = isEnabled,
+                role = Role.Button,
+                onClick = onOpen,
+            )
             .openCodeTapTarget()
             .heightIn(min = 48.dp)
             .animateContentSize(if (animates) Motion.layout.animation(reduceMotion = reduceMotion) else snap())
@@ -140,11 +155,15 @@ fun OnePickerChip(
                 if (width > widestWord) widestWord = width
             }
             val nameWidth = textMeasurer.measure(key.shortName, ChipTextStyle, maxLines = 1, softWrap = false).size.width
-            var needed = nameWidth + with(density) { ChipGap.roundToPx() } + widestWord
+            var needed = nameWidth + widestWord + with(density) { (ChipGap + horizontalPadding * 2).roundToPx() }
             if (OnePickerTunables.CHIP_SHOWS_CHEVRON) needed += with(density) { (ChipGap + ChevronSize).roundToPx() }
             showsLevelWord = needed <= constraints.maxWidth
         }
         Row(
+            modifier = Modifier
+                .clip(OpenCodeShape.control)
+                .indication(interactions, ripple())
+                .padding(horizontal = horizontalPadding, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(ChipGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
