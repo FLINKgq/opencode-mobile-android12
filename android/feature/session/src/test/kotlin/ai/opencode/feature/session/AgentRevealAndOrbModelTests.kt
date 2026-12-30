@@ -72,10 +72,16 @@ class AgentRevealAndOrbModelTests {
             val grey = if (dark) 0.50f else 0.55f
             assertArrayEquals(floatArrayOf(grey, grey, grey), frame.neutral, 0f)
             assertArrayEquals(frame.neutral, frame.glowRGB, 0f)
-            assertArrayEquals(frame.accent, frame.accentCore, 0f)
             assertTrue(frame.accent[0] < frame.accent[1] && frame.accent[1] < frame.accent[2])
-            assertTrue(frame.accent[2] < brand.blue)
-            assertTrue(frame.accent[2] - frame.accent[0] > brand.blue - brand.red)
+            assertTrue((frame.accent[2] - frame.accent[0]) / frame.accent[2] > 0.74f)
+            // Done green's strength: bright in dark mode with a lighter core, deep in light mode with a darker one.
+            if (dark) {
+                assertEquals(0.95f, frame.accent[2], 1e-4f)
+                assertTrue(frame.accentCore.indices.all { frame.accentCore[it] > frame.accent[it] })
+            } else {
+                assertEquals(0.58f, frame.accent[2], 1e-4f)
+                assertTrue(frame.accentCore.indices.all { frame.accentCore[it] < frame.accent[it] })
+            }
             val (background, stroke) = cells.map { (it.row * 7 + it.column) * 4 + 2 }
             assertEquals(0f, frame.cells[background], 0f)
             assertEquals(1f, frame.cells[stroke], 0f)

@@ -110,6 +110,45 @@ object AgentActivityOrb {
 
     private fun mix(a: RGB, b: RGB, t: Double): RGB = a + (b - a) * t
 
+    /**
+     * Stroke colour and core for a model's logo colour, at the Done green's strength:
+     * the logo's hue at green's saturation and value, a lighter core in dark mode and a darker one in light.
+     * Achromatic logos (GPT's white or black) keep their colour.
+     */
+    internal fun brandStroke(brand: RGB, dark: Boolean): Pair<RGB, RGB> {
+        val hi = maxOf(brand.x, brand.y, brand.z)
+        val lo = minOf(brand.x, brand.y, brand.z)
+        if (hi - lo <= 0.01) return brand to brand
+        val h = hue(brand, hi, lo)
+        val s = ((hi - lo) / hi).coerceIn(BRAND_MIN_SAT, BRAND_MAX_SAT)
+        val accent = fromHsv(h, s, if (dark) BRAND_DARK_VALUE else BRAND_LIGHT_VALUE)
+        val core = if (dark) mix(accent, RGB.one, 0.37) else accent * 0.76
+        return accent to core.clamped()
+    }
+
+    private const val BRAND_MIN_SAT = 0.75
+    private const val BRAND_MAX_SAT = 0.90
+    private const val BRAND_DARK_VALUE = 0.95
+    private const val BRAND_LIGHT_VALUE = 0.58
+
+    private fun hue(c: RGB, hi: Double, lo: Double): Double {
+        val d = hi - lo
+        val h = when (hi) {
+            c.x -> ((c.y - c.z) / d).mod(6.0)
+            c.y -> (c.z - c.x) / d + 2.0
+            else -> (c.x - c.y) / d + 4.0
+        }
+        return h / 6.0
+    }
+
+    private fun fromHsv(h: Double, s: Double, v: Double): RGB {
+        fun f(n: Double): Double {
+            val k = (n + h * 6.0).mod(6.0)
+            return v - v * s * max(0.0, min(min(k, 4.0 - k), 1.0))
+        }
+        return RGB(f(5.0), f(3.0), f(1.0))
+    }
+
     /** Glow colour, as the scope derives it from a trace's two colours. */
     private fun glowColor(a: RGB, b: RGB, dark: Boolean): RGB {
         val c = if (dark) saturate(mix(a, b, 0.5), 1.5) else mix(saturate(a, 1.95), RGB.one, 0.15)
@@ -152,9 +191,9 @@ object AgentActivityOrb {
         val usesBrand = brandColor.isSpecified
         if (usesBrand) {
             val brand = RGB(brandColor.red.toDouble(), brandColor.green.toDouble(), brandColor.blue.toDouble())
-            val chroma = maxOf(brand.x, brand.y, brand.z) - minOf(brand.x, brand.y, brand.z)
-            accent = if (chroma > 0.01) saturate(brand, 1.55).clamped() * 0.90 else brand
-            accentCore = accent
+            val pair = brandStroke(brand, dark)
+            accent = pair.first
+            accentCore = pair.second
             neutral = RGB.repeating(if (dark) 0.50 else 0.55)
             neutralCore = neutral
             glowRGB = neutral
