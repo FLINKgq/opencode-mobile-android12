@@ -8,7 +8,7 @@ Types moved down into `:feature:composer` from `Session/` (session area uses the
 
 Status values: `todo`, `partial: <what is missing>`, `done`, `n/a: <reason and what it maps to>`. Fill in the Kotlin file(s) as you port; see [README.md](README.md).
 
-Android offers TinyASR in Settings › Voice. It feeds the existing microphone capture to a native 64-bit engine, including on Android 12. TinyLID selects Russian, English or Ukrainian per recording. Recognition runs after recording stops and inserts editable draft text. The verified model files stay in app-private storage.
+Android offers TinyASR in Settings › Voice. It feeds the existing microphone capture to a native 64-bit engine, including on Android 12. Dictation uses Russian or Ukrainian directly when either is the active locale. For other locales, TinyLID selects Russian, English or Ukrainian per recording. Recognition runs after recording stops and inserts editable draft text. The verified model files stay in app-private storage.
 
 | iOS file | Lines | Kotlin file(s) | Status | Notes |
 | --- | ---: | --- | --- | --- |

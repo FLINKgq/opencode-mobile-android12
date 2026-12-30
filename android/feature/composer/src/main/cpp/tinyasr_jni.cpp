@@ -68,7 +68,10 @@ Java_ai_opencode_feature_composer_TinyAsrNative_transcribe(
     std::vector<float> samples(static_cast<size_t>(count));
     env->GetFloatArrayRegion(audio, 0, count, samples.data());
     if (env->ExceptionCheck()) return nullptr;
-    const auto language = detect_language(directory + "/tinylid.bin", samples.data(), samples.size(), fallback, threads);
+    // TinyLID can confuse Russian and Ukrainian, especially on short recordings.
+    const auto language = fallback == "ru" || fallback == "uk"
+        ? fallback
+        : detect_language(directory + "/tinylid.bin", samples.data(), samples.size(), fallback, threads);
     if (was_cancelled()) return nullptr;
 
     const auto asr_path = directory + "/en-ru-uk.tzf";
