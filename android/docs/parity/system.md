@@ -1,5 +1,8 @@
 # Parity: system
 
+Chat notifications use the monochrome OpenCode mark and a neutral accent in both app-built and Firebase fallback notifications.
+
+
 Module: `:feature:system`. iOS folders: `OpenCode/System/`, `OpenCodeShare/`, `OpenCodeWidgets/`, `OpenCodeNotifications/`. 32 files, 6,545 lines.
 
 Status values: `todo`, `partial: <what is missing>`, `done`, `n/a: <reason and what it maps to>`. Fill in the Kotlin file(s) as you port; see [README.md](README.md). Kotlin paths are under `feature/system/src/main/kotlin/ai/opencode/feature/system/` unless noted.

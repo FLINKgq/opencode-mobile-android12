@@ -161,6 +161,7 @@ internal object PushNotifications {
         SystemNotificationChannels.ensure(context)
         val builder = NotificationCompat.Builder(context, SystemNotificationChannels.PUSH_ATTENTION)
             .setSmallIcon(R.drawable.ic_opencode_mark)
+            .setColor(context.getColor(R.color.opencode_notification_accent))
             .setContentTitle(target.title)
             .setContentText(localized(R.string.system_push_send_failed))
             .setAutoCancel(true)
@@ -191,10 +192,12 @@ internal object PushNotifications {
         val group = "$ref:${message.directory.orEmpty()}"
         val hidden = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_opencode_mark)
+            .setColor(context.getColor(R.color.opencode_notification_accent))
             .setContentTitle(NotificationContent.PLACEHOLDER_TITLE)
             .setContentText(hiddenText(shown.kind))
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_opencode_mark)
+            .setColor(context.getColor(R.color.opencode_notification_accent))
             .setContentTitle(shown.title)
             .setContentText(shown.text)
             .setSubText(folder)
@@ -237,6 +240,7 @@ internal object PushNotifications {
         if (children.size < 2) return
         val summary = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_opencode_mark)
+            .setColor(context.getColor(R.color.opencode_notification_accent))
             .setSubText(folder)
             .setStyle(NotificationCompat.InboxStyle().setSummaryText(folder))
             .setGroup(group)
