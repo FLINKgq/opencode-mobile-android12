@@ -8,7 +8,7 @@ Types moved down into `:feature:composer` from `Session/` (session area uses the
 
 Status values: `todo`, `partial: <what is missing>`, `done`, `n/a: <reason and what it maps to>`. Fill in the Kotlin file(s) as you port; see [README.md](README.md).
 
-Android also offers Whisper Small in Settings › Voice. It feeds the existing microphone capture to a local 64-bit whisper.cpp engine, including on Android 12. Recognition runs after recording stops, and releasing a hold inserts editable draft text. The model stays in app-private storage and loads during recognition.
+Android offers TinyASR in Settings › Voice. It feeds the existing microphone capture to a native 64-bit engine, including on Android 12. TinyLID selects Russian, English or Ukrainian per recording. Recognition runs after recording stops and inserts editable draft text. The verified model files stay in app-private storage.
 
 | iOS file | Lines | Kotlin file(s) | Status | Notes |
 | --- | ---: | --- | --- | --- |

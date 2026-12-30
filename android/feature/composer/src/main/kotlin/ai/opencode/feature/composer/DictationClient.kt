@@ -5,7 +5,7 @@ import ai.opencode.core.dependencies.DependencyKey
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.sharing.shared
 import ai.opencode.feature.voice.VoiceSharedKeys
-import ai.opencode.feature.voice.WhisperModelFiles
+import ai.opencode.feature.voice.TinyAsrModelFiles
 import ai.opencode.core.files.AttachmentFileType
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.strings.localized
@@ -257,7 +257,7 @@ class DictationEngine(
             val speech = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 SpeechSetup(context.applicationContext)
             } else null
-            val whisper = dependency(WhisperModelFiles)
+            val offlineModel = dependency(TinyAsrModelFiles)
             return DictationEngine(
                 isPermissionGranted = {
                     context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -273,12 +273,12 @@ class DictationEngine(
                 startCapture = { input, onEvent -> LiveCapture.start(context, audio, input, onEvent) },
                 releaseSession = { end, owner -> audio.release(end, owner) },
                 offlineModel = {
-                    if (shared(VoiceSharedKeys.offlineDictation).value) whisper.installedModel() else null
+                    if (shared(VoiceSharedKeys.offlineDictation).value) offlineModel.installedModel() else null
                 },
                 loadModel = { install ->
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || speech == null) {
                         if (!install) throw DictationError.LocaleUnsupported()
-                        error(localized(R.string.composer_whisper_required_android_12))
+                        error(localized(R.string.composer_tinyasr_required_android_12))
                     }
                     speech.loadedModel(install).model()
                 },

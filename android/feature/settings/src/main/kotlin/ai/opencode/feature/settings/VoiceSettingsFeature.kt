@@ -30,7 +30,7 @@ import ai.opencode.feature.voice.VoiceProvider
 import ai.opencode.feature.voice.VoiceRoute
 import ai.opencode.feature.voice.VoiceServerChoice
 import ai.opencode.feature.voice.VoiceSharedKeys
-import ai.opencode.feature.voice.WhisperModelFiles
+import ai.opencode.feature.voice.TinyAsrModelFiles
 import ai.opencode.feature.voice.voiceFailureDisplayText
 import ai.opencode.server.CachedHomeSnapshot
 import ai.opencode.server.OpenCodeClient
@@ -55,10 +55,10 @@ class VoiceSettingsFeature : Reducer<VoiceSettingsFeature.State, VoiceSettingsFe
         val keyVerificationError: String? = null,
         val previewingVoice: CallVoice? = null,
         val previewError: String? = null,
-        val whisperSupported: Boolean = false,
-        val whisperInstalled: Boolean = false,
-        val whisperProgress: Int? = null,
-        val whisperError: Boolean = false,
+        val offlineModelSupported: Boolean = false,
+        val offlineModelInstalled: Boolean = false,
+        val offlineModelProgress: Int? = null,
+        val offlineModelError: Boolean = false,
     ) {
         val serverVoiceSupportByServer: Map<String, ServerVoiceSupport> get() = shared(VoiceSharedKeys.serverVoiceSupportByServer).value
         val savedServer: OpenCodeServer? get() = shared(ServerSharedKeys.savedServer).value
@@ -128,12 +128,12 @@ class VoiceSettingsFeature : Reducer<VoiceSettingsFeature.State, VoiceSettingsFe
 
     sealed interface Action {
         data object Task : Action
-        data object WhisperDownload : Action
-        data object WhisperCancel : Action
-        data object WhisperRemove : Action
-        data class WhisperProgress(val percent: Int) : Action
-        data class WhisperFinished(val installed: Boolean, val failed: Boolean) : Action
-        data class WhisperEnabled(val enabled: Boolean) : Action
+        data object OfflineModelDownload : Action
+        data object OfflineModelCancel : Action
+        data object OfflineModelRemove : Action
+        data class OfflineModelProgress(val percent: Int) : Action
+        data class OfflineModelFinished(val installed: Boolean, val failed: Boolean) : Action
+        data class OfflineModelEnabled(val enabled: Boolean) : Action
         data class VoiceModeEnabledChanged(val on: Boolean) : Action
         data class VoiceEngineChanged(val engine: VoiceEngine) : Action
         data object RouteChanged : Action
@@ -158,7 +158,7 @@ class VoiceSettingsFeature : Reducer<VoiceSettingsFeature.State, VoiceSettingsFe
 
     internal sealed interface CancelID {
         data object VerifyKey : CancelID
-        data object WhisperDownload : CancelID
+        data object OfflineModelDownload : CancelID
         data object VoicePreview : CancelID
         data class VoiceModels(val serverID: String) : CancelID
         data object DelegatorSessions : CancelID
@@ -169,13 +169,13 @@ class VoiceSettingsFeature : Reducer<VoiceSettingsFeature.State, VoiceSettingsFe
     private val voicePreview by Dependency(VoicePreviewClient)
     internal val serverVoice by Dependency(ServerVoiceClient)
     private val openCodeClient by Dependency(OpenCodeClient)
-    private val whisper by Dependency(WhisperModelFiles)
+    private val offlineModel by Dependency(TinyAsrModelFiles)
 
     override fun reduce(state: State, action: Action): Reduced<State, Action> = when (action) {
         Action.Task -> {
             val next = state.copy(
-                whisperSupported = whisper.isSupported,
-                whisperInstalled = whisper.installedModel() != null,
+                offlineModelSupported = offlineModel.isSupported,
+                offlineModelInstalled = offlineModel.installedModel() != null,
             )
             val voiceServers = checkVoiceServers(listOfNotNull(state.connectedServer))
             if (!state.voiceModeEnabled || !state.keySource.isPhoneKey) {
@@ -185,38 +185,38 @@ class VoiceSettingsFeature : Reducer<VoiceSettingsFeature.State, VoiceSettingsFe
                 Reduced(verified.state, Effect.merge(voiceServers, verified.effect))
             }
         }
-        Action.WhisperDownload -> if (state.whisperProgress != null) Reduced(state) else Reduced(
-            state.copy(whisperProgress = 0, whisperError = false),
+        Action.OfflineModelDownload -> if (state.offlineModelProgress != null) Reduced(state) else Reduced(
+            state.copy(offlineModelProgress = 0, offlineModelError = false),
             Effect.run<Action> { send ->
                 try {
-                    whisper.download { send(Action.WhisperProgress(it)) }
-                    send(Action.WhisperFinished(installed = true, failed = false))
+                    offlineModel.download { send(Action.OfflineModelProgress(it)) }
+                    send(Action.OfflineModelFinished(installed = true, failed = false))
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (_: Exception) {
-                    send(Action.WhisperFinished(installed = whisper.installedModel() != null, failed = true))
+                    send(Action.OfflineModelFinished(installed = offlineModel.installedModel() != null, failed = true))
                 }
-            }.cancellable(CancelID.WhisperDownload),
+            }.cancellable(CancelID.OfflineModelDownload),
         )
-        Action.WhisperCancel -> Reduced(state.copy(whisperProgress = null), Effect.cancel(CancelID.WhisperDownload))
-        Action.WhisperRemove -> Reduced(state, Effect.run { send ->
+        Action.OfflineModelCancel -> Reduced(state.copy(offlineModelProgress = null), Effect.cancel(CancelID.OfflineModelDownload))
+        Action.OfflineModelRemove -> Reduced(state, Effect.run { send ->
             try {
-                whisper.remove()
-                send(Action.WhisperFinished(installed = false, failed = false))
+                offlineModel.remove()
+                send(Action.OfflineModelFinished(installed = false, failed = false))
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
-                send(Action.WhisperFinished(installed = true, failed = true))
+                send(Action.OfflineModelFinished(installed = true, failed = true))
             }
         })
-        is Action.WhisperProgress -> if (state.whisperProgress == null) Reduced(state) else
-            Reduced(state.copy(whisperProgress = action.percent))
-        is Action.WhisperFinished -> {
+        is Action.OfflineModelProgress -> if (state.offlineModelProgress == null) Reduced(state) else
+            Reduced(state.copy(offlineModelProgress = action.percent))
+        is Action.OfflineModelFinished -> {
             if (!action.failed) shared(VoiceSharedKeys.offlineDictation).set(action.installed)
-            Reduced(state.copy(whisperInstalled = action.installed, whisperProgress = null, whisperError = action.failed))
+            Reduced(state.copy(offlineModelInstalled = action.installed, offlineModelProgress = null, offlineModelError = action.failed))
         }
-        is Action.WhisperEnabled -> {
-            shared(VoiceSharedKeys.offlineDictation).set(action.enabled && state.whisperInstalled)
+        is Action.OfflineModelEnabled -> {
+            shared(VoiceSharedKeys.offlineDictation).set(action.enabled && state.offlineModelInstalled)
             Reduced(state)
         }
         is Action.VoiceModeEnabledChanged -> {

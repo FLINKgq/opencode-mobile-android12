@@ -216,8 +216,8 @@
     <string name="composer_model_list_full_description">На весь экран</string>
     <string name="composer_model_list_half_description">На полэкрана</string>
     <string name="composer_model_favorite_description">В избранное</string>
-    <string name="composer_whisper_required_android_12">Чтобы пользоваться диктовкой на Android 12, скачайте Whisper Small в разделе «Настройки → Голос».</string>
-    <string name="composer_whisper_failed">Whisper не удалось распознать речь.</string>
-    <string name="composer_whisper_too_long">Офлайн-диктовка поддерживает до двух минут на одну запись.</string>
-    <string name="composer_whisper_timeout">Распознавание заняло слишком много времени. Попробуйте сделать запись короче.</string>
+    <string name="composer_tinyasr_required_android_12">Чтобы пользоваться диктовкой на Android 12, скачайте TinyASR в разделе «Настройки → Голос».</string>
+    <string name="composer_tinyasr_failed">TinyASR не удалось распознать речь.</string>
+    <string name="composer_tinyasr_too_long">Офлайн-диктовка поддерживает до двух минут на одну запись.</string>
+    <string name="composer_tinyasr_timeout">Распознавание заняло слишком много времени. Попробуйте сделать запись короче.</string>
 </resources>

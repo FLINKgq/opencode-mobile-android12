@@ -289,7 +289,7 @@ class LiveDictation(
         if (recording.input.isDiscarded) return deliver(recording)
         val offline = engine.offlineModel()
         recording.offline = offline != null
-        val load = if (offline == null) pressModel() else scope.async { WhisperDictation(offline).model() }
+        val load = if (offline == null) pressModel() else scope.async { TinyAsrDictation(offline).model() }
         if (offline == null) warm = null
         recording.load = load
         try {
@@ -424,7 +424,7 @@ class LiveDictation(
             }
             if (finished == null && !recording.isReleased) {
                 val error = if (recording.offline) {
-                    IllegalStateException(localized(R.string.composer_whisper_timeout))
+                    IllegalStateException(localized(R.string.composer_tinyasr_timeout))
                 } else {
                     DictationError.LocaleUnsupported()
                 }

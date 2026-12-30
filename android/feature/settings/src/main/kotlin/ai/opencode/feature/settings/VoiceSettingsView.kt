@@ -149,34 +149,34 @@ fun VoiceSettingsView(store: SettingsStore) {
     val callsHeader = stringResource(R.string.settings_voice_calls_header)
     val raiseToTalkHint = stringResource(R.string.settings_voice_raise_to_talk_hint)
     val offlineDictation by remember { shared(VoiceSharedKeys.offlineDictation).flow }.collectAsState()
-    val whisperInfo = stringResource(
-        if (state.whisperError) R.string.settings_whisper_error else R.string.settings_whisper_hint,
+    val offlineModelInfo = stringResource(
+        if (state.offlineModelError) R.string.settings_tinyasr_error else R.string.settings_tinyasr_hint,
     )
 
     SettingsPageScaffold(title = stringResource(R.string.settings_voice_title), store = store) {
-        if (state.whisperSupported) {
-            settingsSection(key = "offline-dictation", footer = footerText(whisperInfo)) {
-                val progress = state.whisperProgress
+        if (state.offlineModelSupported) {
+            settingsSection(key = "offline-dictation", footer = footerText(offlineModelInfo)) {
+                val progress = state.offlineModelProgress
                 when {
                     progress != null -> SettingsButtonRow(
-                        stringResource(R.string.settings_whisper_cancel, progress),
-                        onClick = { voice.send(VoiceSettingsFeature.Action.WhisperCancel) },
+                        stringResource(R.string.settings_tinyasr_cancel, progress),
+                        onClick = { voice.send(VoiceSettingsFeature.Action.OfflineModelCancel) },
                     )
-                    state.whisperInstalled -> Column {
+                    state.offlineModelInstalled -> Column {
                         SettingsToggleRow(
-                            stringResource(R.string.settings_whisper_title),
+                            stringResource(R.string.settings_tinyasr_title),
                             checked = offlineDictation,
-                            onCheckedChange = { voice.send(VoiceSettingsFeature.Action.WhisperEnabled(it)) },
+                            onCheckedChange = { voice.send(VoiceSettingsFeature.Action.OfflineModelEnabled(it)) },
                         )
                         SettingsButtonRow(
-                            stringResource(R.string.settings_whisper_remove),
-                            onClick = { voice.send(VoiceSettingsFeature.Action.WhisperRemove) },
+                            stringResource(R.string.settings_tinyasr_remove),
+                            onClick = { voice.send(VoiceSettingsFeature.Action.OfflineModelRemove) },
                             destructive = true,
                         )
                     }
                     else -> SettingsButtonRow(
-                        stringResource(R.string.settings_whisper_download),
-                        onClick = { voice.send(VoiceSettingsFeature.Action.WhisperDownload) },
+                        stringResource(R.string.settings_tinyasr_download),
+                        onClick = { voice.send(VoiceSettingsFeature.Action.OfflineModelDownload) },
                     )
                 }
             }

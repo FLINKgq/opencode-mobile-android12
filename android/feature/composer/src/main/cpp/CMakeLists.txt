@@ -1,43 +1,48 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(opencode_dictation LANGUAGES C CXX)
+project(opencode_dictation LANGUAGES CXX)
 
+find_package(Git REQUIRED)
+find_program(CARGO_EXECUTABLE cargo REQUIRED HINTS "$ENV{USERPROFILE}/.cargo/bin" "$ENV{HOME}/.cargo/bin")
 include(FetchContent)
-set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)
-set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
-set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
-if(ANDROID_ABI STREQUAL "arm64-v8a")
-    # Enable dot-product and FP16 SIMD instructions; generic armv8-a leaves them out.
-    set(GGML_CPU_ARM_ARCH "armv8.2-a+dotprod+fp16" CACHE STRING "" FORCE)
-endif()
 
-# whisper.cpp v1.8.3, pinned to the release commit and archive digest.
-FetchContent_Declare(whisper
-    URL https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/2eeeba56e9edd762b4b38467bab96c2517163158
-    URL_HASH SHA256=089b898aa83b24a8321e0fd554eeb0967fb03dd687e27f6374c72d3363b5b429
+set(TINYASR_REVISION c2e03f26442ab2e4b9e14c3919a85eede2f86d84)
+FetchContent_Declare(tinyasr
+    DOWNLOAD_COMMAND
+        "${GIT_EXECUTABLE}" -C <SOURCE_DIR> init
+        COMMAND "${GIT_EXECUTABLE}" -C <SOURCE_DIR> config remote.origin.url https://github.com/dkaraush/tinyasr.git
+        COMMAND "${GIT_EXECUTABLE}" -C <SOURCE_DIR> config remote.origin.promisor true
+        COMMAND "${GIT_EXECUTABLE}" -C <SOURCE_DIR> config remote.origin.partialclonefilter blob:none
+        COMMAND "${GIT_EXECUTABLE}" -C <SOURCE_DIR> config http.version HTTP/1.1
+        COMMAND "${GIT_EXECUTABLE}" -C <SOURCE_DIR> sparse-checkout set --no-cone /Cargo.toml /LICENSE /src/ /include/
+        COMMAND "${GIT_EXECUTABLE}" -C <SOURCE_DIR> fetch --depth=1 --filter=blob:none --no-tags origin "${TINYASR_REVISION}"
+        COMMAND "${GIT_EXECUTABLE}" -C <SOURCE_DIR> checkout --detach "${TINYASR_REVISION}"
 )
-FetchContent_MakeAvailable(whisper)
+FetchContent_MakeAvailable(tinyasr)
 
-# Upstream sets exp_n_audio_ctx only after language auto-detection, so "auto" first encodes a
-# full padded 30-second window on top of the real one. Apply the window limit beforehand.
-set(WHISPER_CPP_SOURCE "${whisper_SOURCE_DIR}/src/whisper.cpp")
-file(READ "${WHISPER_CPP_SOURCE}" WHISPER_CPP_CONTENT)
-set(WHISPER_AUDIO_CTX_BLOCK "    // overwrite audio_ctx, max allowed is hparams.n_audio_ctx\n    if (params.audio_ctx > whisper_n_audio_ctx(ctx)) {\n        WHISPER_LOG_ERROR(\"%s: audio_ctx is larger than the maximum allowed (%d > %d)\\n\", __func__, params.audio_ctx, whisper_n_audio_ctx(ctx));\n        return -5;\n    }\n    state->exp_n_audio_ctx = params.audio_ctx;\n")
-set(WHISPER_AUTO_DETECT_ANCHOR "    // auto-detect language if not specified\n")
-string(FIND "${WHISPER_CPP_CONTENT}" "${WHISPER_AUDIO_CTX_BLOCK}" AUDIO_CTX_POS)
-string(FIND "${WHISPER_CPP_CONTENT}" "${WHISPER_AUTO_DETECT_ANCHOR}" DETECT_POS)
-if(AUDIO_CTX_POS EQUAL -1 OR DETECT_POS EQUAL -1)
-    message(FATAL_ERROR "whisper.cpp audio_ctx patch anchors not found")
-endif()
-if(AUDIO_CTX_POS GREATER DETECT_POS)
-    string(REPLACE "${WHISPER_AUDIO_CTX_BLOCK}" "" WHISPER_CPP_CONTENT "${WHISPER_CPP_CONTENT}")
-    string(REPLACE "${WHISPER_AUTO_DETECT_ANCHOR}" "${WHISPER_AUDIO_CTX_BLOCK}\n${WHISPER_AUTO_DETECT_ANCHOR}" WHISPER_CPP_CONTENT "${WHISPER_CPP_CONTENT}")
-    file(WRITE "${WHISPER_CPP_SOURCE}" "${WHISPER_CPP_CONTENT}")
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+    set(RUST_TARGET aarch64-linux-android)
+elseif(ANDROID_ABI STREQUAL "x86_64")
+    set(RUST_TARGET x86_64-linux-android)
+else()
+    message(FATAL_ERROR "TinyASR does not support Android ABI ${ANDROID_ABI}")
 endif()
 
-add_library(opencode_whisper SHARED whisper_jni.cpp)
-target_compile_features(opencode_whisper PRIVATE cxx_std_17)
-target_link_libraries(opencode_whisper PRIVATE whisper)
+set(RUST_BUILD_DIR "${CMAKE_CURRENT_BINARY_DIR}/cargo")
+set(TINYASR_ARCHIVE "${RUST_BUILD_DIR}/${RUST_TARGET}/release/libtinyasr.a")
+file(GLOB_RECURSE TINYASR_SOURCES CONFIGURE_DEPENDS "${tinyasr_SOURCE_DIR}/src/*.rs")
+
+add_custom_command(
+    OUTPUT "${TINYASR_ARCHIVE}"
+    COMMAND "${CARGO_EXECUTABLE}" +1.94.0 build --release --offline --features c-api
+        --manifest-path "${tinyasr_SOURCE_DIR}/Cargo.toml"
+        --target "${RUST_TARGET}" --target-dir "${RUST_BUILD_DIR}"
+    DEPENDS "${tinyasr_SOURCE_DIR}/Cargo.toml" ${TINYASR_SOURCES}
+    VERBATIM
+)
+add_custom_target(tinyasr_rust DEPENDS "${TINYASR_ARCHIVE}")
+
+add_library(opencode_tinyasr SHARED tinyasr_jni.cpp)
+add_dependencies(opencode_tinyasr tinyasr_rust)
+target_compile_features(opencode_tinyasr PRIVATE cxx_std_17)
+target_include_directories(opencode_tinyasr PRIVATE "${tinyasr_SOURCE_DIR}/include")
+target_link_libraries(opencode_tinyasr PRIVATE "${TINYASR_ARCHIVE}" dl log m)

@@ -230,6 +230,7 @@ Add a new library only with a one-line justification here.
   `scripts/check.sh :feature:composer` for one module). Gradle memory is capped in
   `gradle.properties` because ~10 agents build concurrently; don't raise it, don't run
   `./gradlew clean` on the whole project.
+- Offline dictation needs Rust 1.94.0 with the `aarch64-linux-android` and `x86_64-linux-android` targets. Install them with `rustup toolchain install 1.94.0 --profile minimal --target aarch64-linux-android,x86_64-linux-android`.
 - JDK 17: `export JAVA_HOME=/opt/homebrew/opt/openjdk@17`. SDK: `~/Library/Android/sdk`.
 - Emulator: AVD `OpenCode_API_36` (Pixel 8, API 36). `scripts/emu.sh boot [port]` (headless,
   read-only, so several agents can each run one on their own even port), `scripts/emu.sh
