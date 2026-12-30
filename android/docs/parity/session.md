@@ -1,5 +1,8 @@
 # Parity: session
 
+On Android 12 the working glyph draws its animated dot field with Canvas, sharing the lifecycle and accessibility controls of the shader renderer.
+
+
 Module: `:feature:session`. iOS folders: `OpenCode/Session/`. 47 files, 24,329 lines.
 
 Status values: `todo`, `partial: <what is missing>`, `done`, `n/a: <reason and what it maps to>`. Fill in the Kotlin file(s) as you port; see [README.md](README.md).

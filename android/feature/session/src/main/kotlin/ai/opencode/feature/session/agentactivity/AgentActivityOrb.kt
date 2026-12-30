@@ -4,7 +4,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -192,6 +194,24 @@ object AgentActivityOrb {
 
     private val scratch = Packed()
 
+    private fun DrawScope.drawOrbDots(field: GyroField, cells: List<GyroCell>, dark: Boolean) {
+        val box = min(size.width, size.height)
+        val frame = pack(field, cells, area = box, size = box / density, density = density, dark = dark, out = scratch)
+        val pitch = frame.header0[2]
+        val neutral = frame.neutral.let { Color(it[0], it[1], it[2]) }
+        val accent = frame.accent.let { Color(it[0], it[1], it[2]) }
+        for (index in 0 until min(cells.size, field.dots.size)) {
+            val cell = cells[index]
+            val dot = field.dots[index]
+            drawCircle(
+                color = lerp(neutral, accent, dot.accent.toFloat().coerceIn(0f, 1f)),
+                alpha = (0.12 + 0.88 * dot.light).toFloat().coerceIn(0f, 1f),
+                radius = pitch * dot.size.toFloat().coerceIn(0.35f, 1.35f) * 0.31f,
+                center = center + Offset((cell.column - 3) * pitch, (cell.row - 3) * pitch),
+            )
+        }
+    }
+
     /**
      * Draws [field] centred on this scope's square layout box, its glow spilling [margin] past it.
      * Nothing when [field] is null. Main thread only (shared shader).
@@ -199,7 +219,7 @@ object AgentActivityOrb {
     fun DrawScope.drawOrb(field: GyroField?, cells: List<GyroCell> = GyroCell.seven, dark: Boolean) {
         field ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            drawCircle(Color.Gray, radius = min(size.width, size.height) / 5f)
+            drawOrbDots(field, cells, dark)
             return
         }
         val box = min(size.width, size.height)
