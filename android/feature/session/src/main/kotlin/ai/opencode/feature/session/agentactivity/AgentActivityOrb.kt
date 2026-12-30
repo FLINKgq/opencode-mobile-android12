@@ -149,13 +149,15 @@ object AgentActivityOrb {
         var accent: RGB
         var accentCore: RGB
         var glowRGB: RGB
-        if (brandColor.isSpecified) {
+        val usesBrand = brandColor.isSpecified
+        if (usesBrand) {
             val brand = RGB(brandColor.red.toDouble(), brandColor.green.toDouble(), brandColor.blue.toDouble())
-            neutral = brand
-            accent = brand
-            neutralCore = mix(brand, if (dark) RGB.one else RGB.zero, 0.18)
-            accentCore = neutralCore
-            glowRGB = glowColor(brand, neutralCore, dark)
+            val chroma = maxOf(brand.x, brand.y, brand.z) - minOf(brand.x, brand.y, brand.z)
+            accent = if (chroma > 0.01) saturate(brand, 1.55).clamped() * 0.90 else brand
+            accentCore = accent
+            neutral = RGB.repeating(if (dark) 0.50 else 0.55)
+            neutralCore = neutral
+            glowRGB = neutral
         } else {
             val palette = if (dark) this.dark else this.light
             // The accent blended by the state's colour weights.
@@ -204,7 +206,9 @@ object AgentActivityOrb {
                 val base = idx * 4
                 out.cells[base] = dot.light.toFloat()
                 out.cells[base + 1] = dot.fresh.toFloat()
-                out.cells[base + 2] = dot.accent.toFloat()
+                // The moving stroke contributes freshness. Ambient dots stay grey even when lit.
+                val tint = if (usesBrand) Gyro.sstep(0.06, 0.44, min(dot.light, dot.fresh * 2)) else dot.accent
+                out.cells[base + 2] = tint.toFloat()
                 // In the mask: a positive size (a masked dot's size is at least 0.7).
                 out.cells[base + 3] = max(1e-3, dot.size * DOT_SCALE).toFloat()
             }
@@ -227,8 +231,9 @@ object AgentActivityOrb {
         for (index in 0 until min(cells.size, field.dots.size)) {
             val cell = cells[index]
             val dot = field.dots[index]
+            val tint = frame.cells[(cell.row * 7 + cell.column) * 4 + 2]
             drawCircle(
-                color = lerp(neutral, accent, dot.accent.toFloat().coerceIn(0f, 1f)),
+                color = lerp(neutral, accent, tint.coerceIn(0f, 1f)),
                 alpha = (0.12 + 0.88 * dot.light).toFloat().coerceIn(0f, 1f),
                 radius = pitch * dot.size.toFloat().coerceIn(0.35f, 1.35f) * 0.31f,
                 center = center + Offset((cell.column - 3) * pitch, (cell.row - 3) * pitch),

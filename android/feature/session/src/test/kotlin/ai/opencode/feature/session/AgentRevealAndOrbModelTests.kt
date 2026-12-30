@@ -59,18 +59,29 @@ class AgentRevealAndOrbModelTests {
         }
     }
 
-    @Test fun modelColorStaysInNeutralAndLitDotsAsActivityChanges() {
+    @Test fun modelColorIsReservedForTheMovingStroke() {
         val brand = Color(0xFF8DA8FF)
-        val expected = floatArrayOf(brand.red, brand.green, brand.blue)
-        for (activity in listOf(AgentActivity.startup, AgentActivity.thinking, AgentActivity.streaming, AgentActivity.longWork)) {
-            val field = advance(ActivityGyro(activity), 1.0 / 60)
-            for (dark in listOf(false, true)) {
-                val frame = AgentActivityOrb.pack(field, GyroCell.seven, 32f, 20f, 1f, dark, brandColor = brand)
-                assertArrayEquals(activity.name, expected, frame.neutral, 0f)
-                assertArrayEquals(activity.name, expected, frame.accent, 0f)
-                assertArrayEquals(activity.name, frame.neutralCore, frame.accentCore, 0f)
-            }
+        val cells = GyroCell.seven.take(2)
+        val dots = mutableListOf(
+            GyroField.Dot(light = 0.54, fresh = 0.0, accent = 1.0, size = 1.0),
+            GyroField.Dot(light = 0.80, fresh = 0.6, accent = 0.0, size = 1.0),
+        )
+        val field = GyroField(dots, glow = 0.5, weights = emptyMap())
+        for (dark in listOf(false, true)) {
+            val frame = AgentActivityOrb.pack(field, cells, 32f, 20f, 1f, dark, brandColor = brand)
+            val grey = if (dark) 0.50f else 0.55f
+            assertArrayEquals(floatArrayOf(grey, grey, grey), frame.neutral, 0f)
+            assertArrayEquals(frame.neutral, frame.glowRGB, 0f)
+            assertArrayEquals(frame.accent, frame.accentCore, 0f)
+            assertTrue(frame.accent[0] < frame.accent[1] && frame.accent[1] < frame.accent[2])
+            assertTrue(frame.accent[2] < brand.blue)
+            assertTrue(frame.accent[2] - frame.accent[0] > brand.blue - brand.red)
+            val (background, stroke) = cells.map { (it.row * 7 + it.column) * 4 + 2 }
+            assertEquals(0f, frame.cells[background], 0f)
+            assertEquals(1f, frame.cells[stroke], 0f)
         }
+        val white = AgentActivityOrb.pack(field, cells, 32f, 20f, 1f, dark = true, brandColor = Color.White)
+        assertArrayEquals(floatArrayOf(1f, 1f, 1f), white.accent, 0f)
     }
 
     /** One frame as the glyph draws it. */
