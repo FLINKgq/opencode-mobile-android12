@@ -1,5 +1,8 @@
 # Parity: drawer
 
+The closed drawer search affordance is a 28 dp magnifier on a transparent touch target. The expanded search keeps its field surface.
+
+
 Module: `:feature:drawer`. iOS folders: `OpenCode/Drawer/`. 49 files, 21,699 lines.
 
 Status values: `todo`, `partial: <what is missing>`, `done`, `n/a: <reason and what it maps to>`. Fill in the Kotlin file(s) as you port; see [README.md](README.md).

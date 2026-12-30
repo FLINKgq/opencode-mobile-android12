@@ -51,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -230,7 +231,7 @@ fun DrawerSearchPill(
         )
     }
 
-    val restPadding = (size - DrawerSearchPillDefaults.glyphWidth) / 2
+    val restPadding = (size - 28.dp) / 2
 
     if (reducedMotion) {
         // A new identity per state, so they cross-fade rather than stretch.
@@ -307,11 +308,10 @@ private fun SearchCapsule(
     val trailing by animateFloatAsState(trailingPadding.value, DrawerSearchPillDefaults.morph(isSearching), label = "search-trailing")
     val searchDescription = stringResource(R.string.drawer_search_description)
     Surface(
-        // The drawer's floating control, as its footer buttons: popover fill, hairline ring, soft shadow.
         shape = RoundedCornerShape(OpenCodeRadius.panel),
-        color = OpenCodeSurfaces.color,
-        border = OpenCodeSurfaces.border,
-        shadowElevation = OpenCodeSurfaces.raisedShadow,
+        color = if (isSearching) OpenCodeSurfaces.color else Color.Transparent,
+        border = if (isSearching) OpenCodeSurfaces.border else null,
+        shadowElevation = if (isSearching) OpenCodeSurfaces.raisedShadow else 0.dp,
         contentColor = OpenCodeTheme.colors.text,
         modifier = modifier
             .height(size)
@@ -331,13 +331,14 @@ private fun SearchCapsule(
             Box(
                 Modifier
                     .padding(start = leading.dp, end = trailing.dp)
-                    .size(DrawerSearchPillDefaults.glyphWidth, size)
+                    .size(if (isSearching) DrawerSearchPillDefaults.glyphWidth else 28.dp, size)
                     .clearAndSetSemantics {},
                 contentAlignment = Alignment.Center,
             ) {
                 OpenCodeIcon(
                     SFSymbol.Magnifyingglass,
                     contentDescription = null,
+                    size = if (isSearching) 20.dp else 28.dp,
                     tint = if (isSearching) OpenCodeTheme.colors.secondaryText else OpenCodeTheme.colors.text,
                 )
             }
