@@ -4,6 +4,7 @@ import ai.opencode.core.motion.SpringSolver
 import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.server.model.OpenCodeModel
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -125,6 +126,17 @@ class OnePickerTests {
         assertEquals("provider-llama", OnePickerProviderMark.resolvedAssetName("meta", null))
         assertEquals("provider-longcat", OnePickerProviderMark.resolvedAssetName("opencode-go", null, "longcat-flash"))
         assertEquals("provider-opencode-go", OnePickerProviderMark.resolvedAssetName("opencode-go", null, "unknown-model"))
+    }
+
+    @Test
+    fun modelMarkColorTracksModelFamilyAndTheme() {
+        val gpt = OnePickerProviderMark.resolvedAssetName("openrouter", null, "openai/gpt-5.4")
+        assertEquals("provider-openai", gpt)
+        assertEquals(Color.White, OnePickerProviderMark.brandColor(gpt, dark = true))
+        assertEquals(Color(0xFF202020), OnePickerProviderMark.brandColor(gpt, dark = false))
+        val deepSeek = OnePickerProviderMark.resolvedAssetName("opencode-go", null, "deepseek-v4.1-flash")
+        assertEquals(Color(0xFF8DA8FF), OnePickerProviderMark.brandColor(deepSeek, dark = true))
+        assertEquals(Color(0xFF4059CE), OnePickerProviderMark.brandColor(deepSeek, dark = false))
     }
 
     // 120 Hz motion audit.

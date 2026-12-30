@@ -17,6 +17,7 @@ import ai.opencode.server.OpenCodeServerEvent
 import ai.opencode.server.model.OpenCodeJSONValue
 import ai.opencode.server.model.OpenCodeRunError
 import ai.opencode.server.model.OpenCodeTranscriptItem
+import androidx.compose.ui.graphics.Color
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.exp
@@ -26,6 +27,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlin.math.sin
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -54,6 +56,20 @@ class AgentRevealAndOrbModelTests {
             gyro.set(activity)
             repeat(900) { if (!gyro.isResting) advance(gyro, 1.0 / 60) }
             assertTrue("$activity flashes, cools and comes to rest", gyro.isResting)
+        }
+    }
+
+    @Test fun modelColorStaysInNeutralAndLitDotsAsActivityChanges() {
+        val brand = Color(0xFF8DA8FF)
+        val expected = floatArrayOf(brand.red, brand.green, brand.blue)
+        for (activity in listOf(AgentActivity.startup, AgentActivity.thinking, AgentActivity.streaming, AgentActivity.longWork)) {
+            val field = advance(ActivityGyro(activity), 1.0 / 60)
+            for (dark in listOf(false, true)) {
+                val frame = AgentActivityOrb.pack(field, GyroCell.seven, 32f, 20f, 1f, dark, brandColor = brand)
+                assertArrayEquals(activity.name, expected, frame.neutral, 0f)
+                assertArrayEquals(activity.name, expected, frame.accent, 0f)
+                assertArrayEquals(activity.name, frame.neutralCore, frame.accentCore, 0f)
+            }
         }
     }
 

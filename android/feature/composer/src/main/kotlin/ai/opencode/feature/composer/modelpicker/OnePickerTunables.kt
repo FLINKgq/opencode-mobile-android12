@@ -180,6 +180,22 @@ object OnePickerProviderMark {
             .firstOrNull(exists)
     }
 
+    /** The same theme-aware brand tint for the model mark and the activity orb. */
+    fun brandColor(asset: String?, dark: Boolean): Color? = when (asset) {
+        "provider-deepseek" -> if (dark) Color(0xFF8DA8FF) else Color(0xFF4059CE)
+        "provider-kimi-for-coding", "provider-moonshotai" -> if (dark) Color(0xFF80D6EE) else Color(0xFF21768E)
+        "provider-zai" -> if (dark) Color(0xFFBCA3FF) else Color(0xFF6944B3)
+        "provider-anthropic", "provider-mistral" -> if (dark) Color(0xFFF5AB82) else Color(0xFFA84B28)
+        "provider-openai", "provider-openai-codex", "provider-xai" -> if (dark) Color.White else Color(0xFF202020)
+        "provider-google" -> if (dark) Color(0xFF83B5FF) else Color(0xFF235EBE)
+        "provider-alibaba" -> if (dark) Color(0xFFA8A1FF) else Color(0xFF5548B1)
+        "provider-llama" -> if (dark) Color(0xFF79B5FF) else Color(0xFF176ACB)
+        "provider-longcat" -> if (dark) Color(0xFF55E777) else Color(0xFF19873C)
+        "provider-minimax", "provider-minimax-cn", "provider-xiaomi" -> if (dark) Color(0xFFFF9C7D) else Color(0xFFAC442B)
+        "provider-stepfun" -> if (dark) Color(0xFF67D6CD) else Color(0xFF157D76)
+        else -> null
+    }
+
     /** The uppercase initial for the filled fallback mark. */
     fun fallbackInitial(providerID: String): String {
         val title = ModelProviderGroup.canonicalVendorTitle(providerID).trim()
@@ -200,7 +216,7 @@ fun OnePickerProviderMark(
 ) {
     val asset = remember(providerID, canonical, modelID) { OnePickerProviderMark.resolvedAssetName(providerID, canonical, modelID) }
     if (asset != null) {
-        val color = modelMarkColor(asset, OpenCodeTheme.colors.isDark) ?: tint
+        val color = OnePickerProviderMark.brandColor(asset, OpenCodeTheme.colors.isDark) ?: tint
         TemplateAssetImage(asset, modifier.size(size), color)
         return
     }
@@ -227,21 +243,6 @@ fun OnePickerProviderMark(
             blendMode = BlendMode.Clear,
         )
     }
-}
-
-private fun modelMarkColor(asset: String, dark: Boolean): Color? = when (asset) {
-    "provider-deepseek" -> if (dark) Color(0xFF8DA8FF) else Color(0xFF4059CE)
-    "provider-kimi-for-coding", "provider-moonshotai" -> if (dark) Color(0xFF80D6EE) else Color(0xFF21768E)
-    "provider-zai" -> if (dark) Color(0xFFBCA3FF) else Color(0xFF6944B3)
-    "provider-anthropic", "provider-mistral" -> if (dark) Color(0xFFF5AB82) else Color(0xFFA84B28)
-    "provider-openai" -> if (dark) Color(0xFF72D7AE) else Color(0xFF197652)
-    "provider-google" -> if (dark) Color(0xFF83B5FF) else Color(0xFF235EBE)
-    "provider-alibaba" -> if (dark) Color(0xFFA8A1FF) else Color(0xFF5548B1)
-    "provider-llama" -> if (dark) Color(0xFF79B5FF) else Color(0xFF176ACB)
-    "provider-longcat" -> if (dark) Color(0xFF55E777) else Color(0xFF19873C)
-    "provider-minimax", "provider-xiaomi" -> if (dark) Color(0xFFFF9C7D) else Color(0xFFAC442B)
-    "provider-stepfun" -> if (dark) Color(0xFF67D6CD) else Color(0xFF157D76)
-    else -> null
 }
 
 /**

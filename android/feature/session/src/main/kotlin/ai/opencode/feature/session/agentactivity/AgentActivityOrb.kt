@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.lerp
 import kotlin.math.floor
 import kotlin.math.max
@@ -133,28 +134,51 @@ object AgentActivityOrb {
      * per cell.
      * [cells] places the field's dots: the orb's disc ([GyroCell.seven]), which the shell glyph shares.
      */
-    fun pack(field: GyroField, cells: List<GyroCell>, area: Float, size: Float, density: Float, dark: Boolean, out: Packed = Packed()): Packed {
-        val palette = if (dark) this.dark else this.light
-        // The accent blended by the state's colour weights.
-        var sum = 0.0
-        var accent = RGB.zero
-        var accentCore = RGB.zero
-        for ((key, weight) in field.weights) {
-            if (weight <= 1e-3) continue
-            val pair = palette.accents[key] ?: continue
-            sum += weight; accent += pair.first * weight; accentCore += pair.second * weight
-        }
-        val tint = min(1.0, sum)
-        if (sum >= 1e-3) { accent /= sum; accentCore /= sum } else { accent = palette.base; accentCore = palette.core }
-        var glowRGB = mix(glowColor(palette.base, palette.core, dark), glowColor(accent, accentCore, dark), if (sum >= 1e-3) tint else 0.0)
-        // A flash warms the neutral pair toward its hot colour: lit dots cool from it into the accent, dim ones back to pearl.
-        var neutral = palette.base
-        var neutralCore = palette.core
-        val heat = Gyro.clamp(field.heat, 0.0, 1.0)
-        if (heat > 1e-3) {
-            palette.hot(field.weights)?.let { hot ->
-                neutral = mix(neutral, hot.first, heat); neutralCore = mix(neutralCore, hot.second, heat)
-                glowRGB = mix(glowRGB, glowColor(hot.first, hot.second, dark), heat)
+    fun pack(
+        field: GyroField,
+        cells: List<GyroCell>,
+        area: Float,
+        size: Float,
+        density: Float,
+        dark: Boolean,
+        out: Packed = Packed(),
+        brandColor: Color = Color.Unspecified,
+    ): Packed {
+        var neutral: RGB
+        var neutralCore: RGB
+        var accent: RGB
+        var accentCore: RGB
+        var glowRGB: RGB
+        if (brandColor.isSpecified) {
+            val brand = RGB(brandColor.red.toDouble(), brandColor.green.toDouble(), brandColor.blue.toDouble())
+            neutral = brand
+            accent = brand
+            neutralCore = mix(brand, if (dark) RGB.one else RGB.zero, 0.18)
+            accentCore = neutralCore
+            glowRGB = glowColor(brand, neutralCore, dark)
+        } else {
+            val palette = if (dark) this.dark else this.light
+            // The accent blended by the state's colour weights.
+            var sum = 0.0
+            accent = RGB.zero
+            accentCore = RGB.zero
+            for ((key, weight) in field.weights) {
+                if (weight <= 1e-3) continue
+                val pair = palette.accents[key] ?: continue
+                sum += weight; accent += pair.first * weight; accentCore += pair.second * weight
+            }
+            val tint = min(1.0, sum)
+            if (sum >= 1e-3) { accent /= sum; accentCore /= sum } else { accent = palette.base; accentCore = palette.core }
+            glowRGB = mix(glowColor(palette.base, palette.core, dark), glowColor(accent, accentCore, dark), if (sum >= 1e-3) tint else 0.0)
+            // A flash warms the neutral pair toward its hot colour: lit dots cool from it into the accent, dim ones back to pearl.
+            neutral = palette.base
+            neutralCore = palette.core
+            val heat = Gyro.clamp(field.heat, 0.0, 1.0)
+            if (heat > 1e-3) {
+                palette.hot(field.weights)?.let { hot ->
+                    neutral = mix(neutral, hot.first, heat); neutralCore = mix(neutralCore, hot.second, heat)
+                    glowRGB = mix(glowRGB, glowColor(hot.first, hot.second, dark), heat)
+                }
             }
         }
 
@@ -194,9 +218,9 @@ object AgentActivityOrb {
 
     private val scratch = Packed()
 
-    private fun DrawScope.drawOrbDots(field: GyroField, cells: List<GyroCell>, dark: Boolean) {
+    private fun DrawScope.drawOrbDots(field: GyroField, cells: List<GyroCell>, dark: Boolean, brandColor: Color) {
         val box = min(size.width, size.height)
-        val frame = pack(field, cells, area = box, size = box / density, density = density, dark = dark, out = scratch)
+        val frame = pack(field, cells, area = box, size = box / density, density = density, dark = dark, out = scratch, brandColor = brandColor)
         val pitch = frame.header0[2]
         val neutral = frame.neutral.let { Color(it[0], it[1], it[2]) }
         val accent = frame.accent.let { Color(it[0], it[1], it[2]) }
@@ -216,17 +240,17 @@ object AgentActivityOrb {
      * Draws [field] centred on this scope's square layout box, its glow spilling [margin] past it.
      * Nothing when [field] is null. Main thread only (shared shader).
      */
-    fun DrawScope.drawOrb(field: GyroField?, cells: List<GyroCell> = GyroCell.seven, dark: Boolean) {
+    fun DrawScope.drawOrb(field: GyroField?, cells: List<GyroCell>, dark: Boolean, brandColor: Color) {
         field ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            drawOrbDots(field, cells, dark)
+            drawOrbDots(field, cells, dark, brandColor)
             return
         }
         val box = min(size.width, size.height)
         val sizeDp = box / density
         val m = margin(sizeDp) * density
         val side = box + 2 * m
-        val packed = pack(field, cells, area = side, size = sizeDp, density = density, dark = dark, out = scratch)
+        val packed = pack(field, cells, area = side, size = sizeDp, density = density, dark = dark, out = scratch, brandColor = brandColor)
         val shader = AgentActivityShaders.orbShader
         shader.setFloatUniform("header0", packed.header0)
         shader.setFloatUniform("header1", packed.header1)
@@ -243,6 +267,11 @@ object AgentActivityOrb {
 }
 
 /** [AgentActivityOrb.drawOrb] as a plain `DrawScope` call. */
-fun DrawScope.drawAgentActivityOrb(field: GyroField?, cells: List<GyroCell> = GyroCell.seven, dark: Boolean) {
-    with(AgentActivityOrb) { drawOrb(field, cells, dark) }
+fun DrawScope.drawAgentActivityOrb(
+    field: GyroField?,
+    cells: List<GyroCell> = GyroCell.seven,
+    dark: Boolean,
+    brandColor: Color = Color.Unspecified,
+) {
+    with(AgentActivityOrb) { drawOrb(field, cells, dark, brandColor) }
 }

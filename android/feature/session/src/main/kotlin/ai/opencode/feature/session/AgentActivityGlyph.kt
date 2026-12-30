@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -44,6 +45,8 @@ import kotlinx.coroutines.flow.first
  */
 val LocalAgentActivityScope = compositionLocalOf<String?> { null }
 
+internal val LocalSessionActivityColor = compositionLocalOf { Color.Unspecified }
+
 /** 60 Hz looks better than 30; Apple would allow lower. */
 internal const val GLYPH_FRAME_INTERVAL = 1.0 / 60.0
 
@@ -63,6 +66,7 @@ fun AgentActivityGlyph(
     modifier: Modifier = Modifier,
     size: Dp = 18.dp,
     isPaused: Boolean = false,
+    brandColor: Color = if (source is AgentActivitySource.Session) LocalSessionActivityColor.current else Color.Unspecified,
 ) {
     val scope = LocalAgentActivityScope.current
     val localModel = remember { AgentActivityGlyphModel() }
@@ -133,7 +137,7 @@ fun AgentActivityGlyph(
             },
     ) {
         tick
-        drawAgentActivityOrb(model.frame.field, dark = dark)
+        drawAgentActivityOrb(model.frame.field, dark = dark, brandColor = if (isFinal) Color.Unspecified else brandColor)
     }
 }
 

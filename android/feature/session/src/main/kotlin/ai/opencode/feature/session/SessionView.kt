@@ -36,6 +36,7 @@ import ai.opencode.feature.composer.PastedTextViewer
 import ai.opencode.feature.composer.RequestDockContext
 import ai.opencode.feature.composer.RequestReviewSheet
 import ai.opencode.feature.composer.composerKeyboardStepHold
+import ai.opencode.feature.composer.modelpicker.OnePickerProviderMark
 import ai.opencode.feature.media.LocalMediaPresenter
 import ai.opencode.feature.media.MediaPresenter
 import ai.opencode.feature.media.FullscreenViewer
@@ -56,6 +57,7 @@ import ai.opencode.feature.voice.floatingCallComposerColumn
 import ai.opencode.feature.voice.holdsClientToolCard
 import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeShell
+import ai.opencode.server.model.model
 import ai.opencode.feature.composer.EscapeHandler
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -256,6 +258,12 @@ fun SessionView(
 
     val work by store.observe(BackgroundWorkModel::from)
     val agentScope by store.observe { "${it.server.persistenceID}|${it.session?.id ?: "draft"}" }
+    val modelRef by store.observe { it.currentModel }
+    val models by store.observe { it.models }
+    val modelMark = remember(modelRef, models) {
+        modelRef?.let { OnePickerProviderMark.resolvedAssetName(it.providerID, models.model(it)?.canonicalProviderID, it.id) }
+    }
+    val activityColor = OnePickerProviderMark.brandColor(modelMark, colors.isDark) ?: colors.secondaryText
     val errorMessage by store.observe { it.errorMessage }
     val identity by store.observe { it.transcriptIdentity }
     val showsSessionMedia by store.observe { it.sessionMediaFilter != null }
@@ -286,6 +294,7 @@ fun SessionView(
     SessionMediaHost {
     CompositionLocalProvider(
         LocalAgentActivityScope provides agentScope,
+        LocalSessionActivityColor provides activityColor,
         LocalSessionComposerHost provides composerHost,
         // Covered (a pushed subagent, a browser page), every scope underneath stops drawing.
         LocalDotScopeCovered provides isCovered,
@@ -1040,6 +1049,7 @@ private fun SessionSheets(store: StoreOf<State, Action>, listContext: SessionLis
                             AgentActivitySource.Subagent(activity),
                             Modifier.clearAndSetSemantics { contentDescription = statusDescription; stateDescription = statusText },
                             size = size,
+                            brandColor = LocalSessionActivityColor.current,
                         )
                     }
                 },
