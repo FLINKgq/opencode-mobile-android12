@@ -425,6 +425,7 @@ data class ComposerPresentation(val expanded: Boolean, val controls: ComposerCon
 internal data class ComposerSnapshot(
     /** iOS `draftShape`: only its edges, so typing doesn't recompose the composer ([ComposerInput] reads the text). */
     val draftShape: DraftShape,
+    val todos: List<SessionTodo>,
     val isDraft: Boolean,
     val isRunning: Boolean,
     val hasPromptContent: Boolean,
@@ -484,6 +485,7 @@ internal data class ComposerSnapshot(
             val dock = state.dockRequestID
             return ComposerSnapshot(
                 draftShape = state.draftShape,
+                todos = sessionTodos(state.items),
                 isDraft = state.isDraft,
                 isRunning = state.isRunning,
                 hasPromptContent = state.hasPromptContent,
@@ -1104,6 +1106,11 @@ private fun SessionComposerEnv.ComposerAreaContent(modifier: Modifier) {
                     hidden = docksRequest,
                     reduceMotion = reducedMotion,
                 )
+                if (s.todos.isNotEmpty() && !docksRequest && !host.composerPanelCovers) {
+                    androidx.compose.runtime.key(s.taskIdentity) {
+                        SessionTodos(s.todos, Modifier.weight(1f, fill = false))
+                    }
+                }
                 Box {
                     ComposerCapsule()
                 }

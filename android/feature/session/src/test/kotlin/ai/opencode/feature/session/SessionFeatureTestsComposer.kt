@@ -16,6 +16,8 @@ import ai.opencode.feature.session.SessionTestSupport.LockIsolated
 import ai.opencode.feature.session.SessionTestSupport.append
 import ai.opencode.feature.session.SessionTestSupport.receive
 import ai.opencode.feature.session.SessionTestSupport.sessionTest
+import ai.opencode.server.model.OpenCodeJSONValue
+import ai.opencode.server.model.OpenCodeToolCall
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.OpenCodeDelivery
@@ -48,6 +50,24 @@ import java.util.UUID
  * the field takes its new height at once and the composer card's `animateContentSize` animates it.
  */
 class SessionFeatureTestsComposer {
+    @Test fun pinnedTodosFollowSuccessfulSnapshotsInTheCurrentTurn() {
+        val row = OpenCodeJSONValue.Object(mapOf(
+            "content" to OpenCodeJSONValue.Str("Review"),
+            "status" to OpenCodeJSONValue.Str("in_progress"),
+        ))
+        fun write(vararg rows: OpenCodeJSONValue, failed: Boolean = false) =
+            OpenCodeTranscriptItem.Tool("tool", OpenCodeToolCall(
+                callID = "call", name = "todowrite",
+                status = if (failed) OpenCodeToolCall.Status.Error else OpenCodeToolCall.Status.Completed,
+                input = OpenCodeJSONValue.Object(mapOf("todos" to OpenCodeJSONValue.Array(rows.toList()))),
+                output = emptyList(), metadata = emptyMap(),
+            ))
+        val items = listOf(write(row), write(failed = true), OpenCodeTranscriptItem.AssistantMarkdown("a", "OK"))
+        assertEquals(listOf(SessionTodo("Review", "in_progress")), sessionTodos(items))
+        assertEquals(emptyList<SessionTodo>(), sessionTodos(items + write()))
+        assertEquals(emptyList<SessionTodo>(), sessionTodos(items + OpenCodeTranscriptItem.UserText("u", "Next")))
+    }
+
     private val server = OpenCodeServer(url = "http://127.0.0.1:9", username = "opencode", password = "pw")
     private val session = OpenCodeSession(id = "ses_1", serverTitle = "Chat", projectID = "proj_1", directory = "/tmp/demo", updatedAt = Instant.EPOCH)
     private val sentID = FailedSendsSupport.sentID
