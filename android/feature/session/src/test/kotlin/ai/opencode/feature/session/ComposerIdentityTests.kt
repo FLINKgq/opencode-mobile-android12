@@ -7,6 +7,8 @@ import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.core.ui.OpenCodeAppTheme
 import ai.opencode.feature.session.SessionTestSupport.testServer
 import ai.opencode.feature.session.SessionTestSupport.testSession
+import ai.opencode.server.model.OpenCodeJSONValue
+import ai.opencode.server.model.OpenCodeToolCall
 import ai.opencode.server.model.OpenCodeDelivery
 import ai.opencode.server.model.OpenCodePendingInput
 import ai.opencode.server.model.OpenCodeTranscriptItem
@@ -48,6 +50,67 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class ComposerIdentityTests {
     @get:Rule val isolation = TestIsolationRule()
+
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Test fun pinnedTodosStayAboveTheSameEditorAsMessagesArrive() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val state = makeSessionState("ses_todos", "Checklist")
+        val store = Store(state, Reducer<SessionFeature.State, SessionFeature.Action> { current, action ->
+            Reduced(if (action is SessionFeature.Action.PreviewStateReplaced) action.state else current)
+        }, scope = scope)
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val view = ComposeView(activity.get())
+        fun task(node: SemanticsNode): SemanticsNode? {
+            if (node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "Check layout" } == true) return node
+            return node.children.firstNotNullOfOrNull { task(it) }
+        }
+        fun snapshot() = task(requireNotNull(findRoot(view)).semanticsOwner.unmergedRootSemanticsNode)
+        try {
+            activity.get().setContentView(view)
+            view.setContent {
+                OpenCodeAppTheme {
+                    androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+                        SessionComposer(store)
+                    }
+                }
+            }
+            pump()
+            val editor = requireNotNull(findTextField(view)).id
+            check(snapshot() == null)
+            val row = OpenCodeJSONValue.Object(mapOf("content" to OpenCodeJSONValue.Str("Check layout")))
+            val tool = OpenCodeTranscriptItem.Tool("todo", OpenCodeToolCall(
+                callID = "t", name = "todowrite", status = OpenCodeToolCall.Status.Completed,
+                input = OpenCodeJSONValue.Null, output = emptyList(),
+                metadata = mapOf("todos" to OpenCodeJSONValue.Array(listOf(row))),
+            ))
+            fun append(item: OpenCodeTranscriptItem) {
+                store.send(SessionFeature.Action.PreviewStateReplaced(state.copy(items = store.state.items + item)))
+                shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(500))
+                view.getChildAt(0).forceLayout()
+                view.forceLayout()
+                view.measure(
+                    View.MeasureSpec.makeMeasureSpec(view.width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(view.height, View.MeasureSpec.EXACTLY),
+                )
+                view.layout(0, 0, view.width, view.height)
+            }
+            append(tool)
+            val bounds = requireNotNull(snapshot()).boundsInRoot
+            val editorBounds = requireNotNull(findTextField(view)).boundsInRoot
+            check(bounds.height > 0 && bounds.bottom <= editorBounds.top) {
+                "Task $bounds editor $editorBounds h=${view.resources.configuration.screenHeightDp} " +
+                    generateSequence(snapshot()) { it.parent }.joinToString { "${it.size} at ${it.boundsInRoot}" }
+            }
+            append(OpenCodeTranscriptItem.AssistantMarkdown("a", "Continuing"))
+            assertEquals(bounds, requireNotNull(snapshot()).boundsInRoot)
+            append(OpenCodeTranscriptItem.UserText("next", "Next"))
+            check(snapshot() == null)
+            assertEquals(editor, requireNotNull(findTextField(view)).id)
+        } finally {
+            activity.pause().stop().destroy()
+            scope.cancel()
+        }
+    }
 
     @Test fun pushingAndPoppingSubagentKeepsComposerStructuralIdentity() {
         val state = makeSessionState(
