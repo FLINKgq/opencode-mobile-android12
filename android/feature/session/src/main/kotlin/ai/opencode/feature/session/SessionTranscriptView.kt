@@ -75,6 +75,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
@@ -258,13 +259,21 @@ fun SessionTranscriptView(
     // Against a Catch Up card's own edges, not the window's ([inContainer]).
     val safeTop = WindowInsets.statusBarsIgnoringVisibility.inContainer().asPaddingValues().calculateTopPadding()
     val bottomObstruction = WindowInsets.ime.union(WindowInsets.bottomSafeArea).inContainer().asPaddingValues().calculateBottomPadding()
-    val contentPadding = AboveComposerPadding(safeTop + top.contentTop.dp, bottomObstruction, scrollEdgeBridge)
+    val dockPadding = AboveComposerPadding(0.dp, bottomObstruction, scrollEdgeBridge) {
+        host?.hasMeasuredTodos == true
+    }
+    val restingPadding = AboveComposerPadding(safeTop + top.contentTop.dp, bottomObstruction, scrollEdgeBridge)
+    val contentPadding = AboveComposerPadding(safeTop + top.contentTop.dp, bottomObstruction, scrollEdgeBridge) {
+        host?.hasMeasuredTodos != true
+    }
     // Separate from the projection, so geometry and jumps never rebuild the configuration.
     CompositionLocalProvider(LocalTranscriptRowSlots provides rowSlots) {
         TranscriptList(
             configuration = projection.configuration,
             send = send,
-            modifier = modifier.fillMaxSize().nestedScroll(dismissOnDrag),
+            // With a pinned checklist, end the viewport at the dock. Lazy list padding alone
+            // lets rows enter the padded area during a scroll.
+            modifier = modifier.fillMaxSize().padding(dockPadding).clipToBounds().nestedScroll(dismissOnDrag),
             contentPadding = contentPadding,
             jumpRequest = scrollEdgeBridge.jumpRequest,
             onShowsJumpButtonChanged = {
@@ -284,7 +293,7 @@ fun SessionTranscriptView(
     }
     if (showsDraftWordmark && host?.isCatchUpCard != true) {
         Box(
-            Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 24.dp),
+            Modifier.fillMaxSize().padding(restingPadding).padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center,
         ) {
             Image(
@@ -1083,9 +1092,11 @@ private class AboveComposerPadding(
     private val top: Dp,
     private val bottomObstruction: Dp,
     private val bridge: SessionScrollEdgeBridge,
+    private val includesBottom: () -> Boolean = { true },
 ) : PaddingValues {
     override fun calculateTopPadding(): Dp = top
-    override fun calculateBottomPadding(): Dp = bottomObstruction + bridge.composerHeight.dp
+    override fun calculateBottomPadding(): Dp =
+        if (includesBottom()) bottomObstruction + bridge.composerHeight.dp else 0.dp
     override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = 0.dp
     override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = 0.dp
 }

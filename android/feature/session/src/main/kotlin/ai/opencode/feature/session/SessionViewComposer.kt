@@ -237,6 +237,7 @@ class SessionComposerHost {
     var orbClearance by mutableFloatStateOf(0f)
     /** The composer surface's top in the window, in px (NaN when it isn't shown), for `SessionBottomScrollEdge`. */
     var surfaceTopInWindow by mutableFloatStateOf(Float.NaN)
+    var hasMeasuredTodos by mutableStateOf(false)
     /** The composer surface's bounds in the window (null when it isn't shown), which a quote's comment panel spans. */
     var surfaceInWindow by mutableStateOf<Rect?>(null)
     /** The quote whose comment panel is open over the composer. */
@@ -1107,8 +1108,15 @@ private fun SessionComposerEnv.ComposerAreaContent(modifier: Modifier) {
                     reduceMotion = reducedMotion,
                 )
                 if (s.todos.isNotEmpty() && !docksRequest && !host.composerPanelCovers) {
+                    DisposableEffect(host) {
+                        onDispose { host.hasMeasuredTodos = false }
+                    }
                     androidx.compose.runtime.key(s.taskIdentity) {
-                        SessionTodos(s.todos, Modifier.weight(1f, fill = false))
+                        SessionTodos(
+                            s.todos,
+                            Modifier.weight(1f, fill = false)
+                                .onSizeChanged { host.hasMeasuredTodos = it.height > 0 },
+                        )
                     }
                 }
                 Box {
