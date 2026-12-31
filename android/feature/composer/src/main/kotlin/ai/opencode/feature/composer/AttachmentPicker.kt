@@ -117,13 +117,13 @@ fun AttachmentPickerButton(
     val glyphScale by animateFloatAsState(if (cancelArmed) 1.1f else 1f, armedSpec, label = "plus-armed")
     val dictationSpec = if (isDictating) AttachmentMenuMotion.open<Float>(reduceMotion) else AttachmentMenuMotion.close(reduceMotion)
     val circleScale by animateFloatAsState(
-        if (reduceMotion) 1f else if (isDictating) (if (cancelArmed) 1.1f else 1f) else 0.6f,
+        if (!reduceMotion && isDictating && cancelArmed) 1.1f else 1f,
         if (cancelArmed || !isDictating) armedSpec else dictationSpec,
         label = "dictation-circle-scale",
     )
-    val circleAlpha by animateFloatAsState(if (isDictating) 1f else 0f, dictationSpec, label = "dictation-circle")
     val circleColor by animateColorAsState(
-        if (cancelArmed) SystemRed else MaterialTheme.colorScheme.surfaceContainerHighest,
+        if (cancelArmed) SystemRed else if (isDictating) MaterialTheme.colorScheme.surfaceContainerHighest
+        else OpenCodeTheme.colors.text.copy(alpha = 0.075f),
         Motion.microIn.animation(armedPhase, reduceMotion),
         label = "dictation-circle-color",
     )
@@ -184,7 +184,6 @@ fun AttachmentPickerButton(
                     .graphicsLayer {
                         scaleX = circleScale
                         scaleY = circleScale
-                        alpha = circleAlpha
                     }
                     .background(circleColor, CircleShape),
             )

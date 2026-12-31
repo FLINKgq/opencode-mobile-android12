@@ -5,7 +5,8 @@ import ai.opencode.core.motion.MotionRollDirection
 import ai.opencode.core.motion.MotionTransition
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.ui.OpenCodeIcon
-import ai.opencode.core.ui.OpenCodeShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.SFSymbol
@@ -161,7 +162,8 @@ fun OnePickerChip(
         }
         Row(
             modifier = Modifier
-                .clip(OpenCodeShape.control)
+                .clip(CircleShape)
+                .background(OpenCodeTheme.colors.text.copy(alpha = 0.075f))
                 .indication(interactions, ripple())
                 .padding(horizontal = horizontalPadding, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(ChipGap),

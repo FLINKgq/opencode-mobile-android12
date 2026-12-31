@@ -360,7 +360,7 @@ internal fun SessionComposerEnv.SecondaryMicButton() {
                 systemImage = ComposerTunables.micSymbol,
                 showsProgress = false,
                 foreground = OpenCodeTheme.colors.secondaryText,
-                background = Color.Transparent,
+                background = OpenCodeTheme.colors.text.copy(alpha = 0.075f),
                 glyphSize = 22.dp,
             )
         }

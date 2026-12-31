@@ -122,8 +122,7 @@ enum class ComposerTextStyle(val rawValue: String) {
  */
 object ComposerTunables {
     const val barHeight = 56f
-    /** The desktop dock's 12. */
-    const val cornerRadius = 12f
+    const val cornerRadius = ai.opencode.feature.voice.ComposerMetrics.cornerRadius
     val textStyle = ComposerTextStyle.body
 
     const val horizontalMargin = 20f
@@ -474,7 +473,7 @@ sealed interface ComposerTrailingControl {
     fun background(): Color = when (this) {
         is Send -> if (enabled) OpenCodeTheme.colors.sendButtonBackground else Color.Transparent
         Stop, Call -> OpenCodeTheme.colors.text
-        Mic -> Color.Transparent
+        Mic -> OpenCodeTheme.colors.text.copy(alpha = 0.075f)
     }
 }
 
@@ -602,8 +601,7 @@ fun ComposerControlLabel(
         modifier
             .offset(x = visualOffsetX.dp)
             .size(diameter.dp)
-            // The desktop's submit button: a rounded square, not a circle.
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(50))
             .background(background),
         contentAlignment = Alignment.Center,
     ) {
