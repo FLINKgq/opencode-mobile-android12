@@ -237,7 +237,6 @@ class SessionComposerHost {
     var orbClearance by mutableFloatStateOf(0f)
     /** The composer surface's top in the window, in px (NaN when it isn't shown), for `SessionBottomScrollEdge`. */
     var surfaceTopInWindow by mutableFloatStateOf(Float.NaN)
-    var hasMeasuredTodos by mutableStateOf(false)
     /** The composer surface's bounds in the window (null when it isn't shown), which a quote's comment panel spans. */
     var surfaceInWindow by mutableStateOf<Rect?>(null)
     /** The quote whose comment panel is open over the composer. */
@@ -426,7 +425,6 @@ data class ComposerPresentation(val expanded: Boolean, val controls: ComposerCon
 internal data class ComposerSnapshot(
     /** iOS `draftShape`: only its edges, so typing doesn't recompose the composer ([ComposerInput] reads the text). */
     val draftShape: DraftShape,
-    val todos: List<SessionTodo>,
     val isDraft: Boolean,
     val isRunning: Boolean,
     val hasPromptContent: Boolean,
@@ -486,7 +484,6 @@ internal data class ComposerSnapshot(
             val dock = state.dockRequestID
             return ComposerSnapshot(
                 draftShape = state.draftShape,
-                todos = sessionTodos(state.items),
                 isDraft = state.isDraft,
                 isRunning = state.isRunning,
                 hasPromptContent = state.hasPromptContent,
@@ -1107,18 +1104,6 @@ private fun SessionComposerEnv.ComposerAreaContent(modifier: Modifier) {
                     hidden = docksRequest,
                     reduceMotion = reducedMotion,
                 )
-                if (s.todos.isNotEmpty() && !docksRequest && !host.composerPanelCovers) {
-                    DisposableEffect(host) {
-                        onDispose { host.hasMeasuredTodos = false }
-                    }
-                    androidx.compose.runtime.key(s.taskIdentity) {
-                        SessionTodos(
-                            s.todos,
-                            Modifier.weight(1f, fill = false)
-                                .onSizeChanged { host.hasMeasuredTodos = it.height > 0 },
-                        )
-                    }
-                }
                 Box {
                     ComposerCapsule()
                 }

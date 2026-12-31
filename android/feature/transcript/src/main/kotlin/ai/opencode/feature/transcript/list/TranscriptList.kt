@@ -236,6 +236,7 @@ private class NewDividerState {
  */
 class TranscriptSlots(
     val workingLine: (@Composable () -> Unit)? = null,
+    val endContent: (@Composable () -> Unit)? = null,
 )
 
 /** The transcript list: a reversed `LazyColumn` with the newest row at index 0. [onHidesChanged] reports it staying invisible while a row restored after process death loads. */
@@ -722,6 +723,7 @@ private fun TranscriptListContent(
                                         },
                                     )
                                 }
+                                TranscriptItemID.EndContent -> Box(rowModifier) { slots.endContent?.invoke() }
                                 TranscriptItemID.Working -> Box(rowModifier) {
                                     val working = slots.workingLine
                                     if (working != null) {

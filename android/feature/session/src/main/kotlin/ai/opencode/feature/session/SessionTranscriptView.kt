@@ -75,7 +75,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
@@ -201,6 +200,9 @@ fun SessionTranscriptView(
     }
     val slots = remember(store) {
         TranscriptSlots(
+            endContent = {
+                SessionTodos(latestProjection.todos, Modifier)
+            },
             workingLine = {
                 val working = latestProjection.working
                 if (working != null) {
@@ -259,21 +261,13 @@ fun SessionTranscriptView(
     // Against a Catch Up card's own edges, not the window's ([inContainer]).
     val safeTop = WindowInsets.statusBarsIgnoringVisibility.inContainer().asPaddingValues().calculateTopPadding()
     val bottomObstruction = WindowInsets.ime.union(WindowInsets.bottomSafeArea).inContainer().asPaddingValues().calculateBottomPadding()
-    val dockPadding = AboveComposerPadding(0.dp, bottomObstruction, scrollEdgeBridge) {
-        host?.hasMeasuredTodos == true
-    }
-    val restingPadding = AboveComposerPadding(safeTop + top.contentTop.dp, bottomObstruction, scrollEdgeBridge)
-    val contentPadding = AboveComposerPadding(safeTop + top.contentTop.dp, bottomObstruction, scrollEdgeBridge) {
-        host?.hasMeasuredTodos != true
-    }
+    val contentPadding = AboveComposerPadding(safeTop + top.contentTop.dp, bottomObstruction, scrollEdgeBridge)
     // Separate from the projection, so geometry and jumps never rebuild the configuration.
     CompositionLocalProvider(LocalTranscriptRowSlots provides rowSlots) {
         TranscriptList(
             configuration = projection.configuration,
             send = send,
-            // With a pinned checklist, end the viewport at the dock. Lazy list padding alone
-            // lets rows enter the padded area during a scroll.
-            modifier = modifier.fillMaxSize().padding(dockPadding).clipToBounds().nestedScroll(dismissOnDrag),
+            modifier = modifier.fillMaxSize().nestedScroll(dismissOnDrag),
             contentPadding = contentPadding,
             jumpRequest = scrollEdgeBridge.jumpRequest,
             onShowsJumpButtonChanged = {
@@ -293,7 +287,7 @@ fun SessionTranscriptView(
     }
     if (showsDraftWordmark && host?.isCatchUpCard != true) {
         Box(
-            Modifier.fillMaxSize().padding(restingPadding).padding(horizontal = 24.dp),
+            Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center,
         ) {
             Image(
@@ -322,7 +316,11 @@ fun SessionTranscriptView(
 object SessionTranscriptView {
     /** What the list draws, and the Working line beside it (iOS `Configuration.working`). */
     @Immutable
-    data class Projection(val configuration: TranscriptConfiguration, val working: WorkingActivity?)
+    internal data class Projection(
+        val configuration: TranscriptConfiguration,
+        val working: WorkingActivity?,
+        val todos: List<SessionTodo>,
+    )
 
     /**
      * iOS `ProjectionCache`: rebuilds each stage of the projection only when its own inputs
@@ -520,7 +518,7 @@ object SessionTranscriptView {
      * iOS `configuration(using:at:)`: everything the list draws, from the store. [now] is
      * `AgentActivityClock` seconds (the Working line's clock); time stamps read the wall clock.
      */
-    fun projection(
+    internal fun projection(
         state: State,
         cache: ProjectionCache,
         scrollEdgeBridge: SessionScrollEdgeBridge,
@@ -553,6 +551,7 @@ object SessionTranscriptView {
         )
         val queuedRows = if (state.queuedInputs.isEmpty()) emptyList() else state.queuedInputRows
         val actionableErrorID = state.actionableRunErrorID
+        val todos = sessionTodos(state.items.subList(0, state.revertBoundaryIndex ?: state.items.size))
         val configuration = TranscriptConfiguration(
             server = state.server,
             sessionID = state.session?.id,
@@ -567,6 +566,7 @@ object SessionTranscriptView {
                 !state.hasEarlierItems && !state.isTranscriptLoading,
             showsEmptyState = state.showsEmptyState,
             isRunning = showsWorking,
+            showsEndContent = todos.isNotEmpty(),
             workingHandsOffToCopy = working?.handsOffToCopy == true,
             hasPendingRequests = state.hasPendingRequests,
             showsMoveToBackground = state.showsMoveToBackground,
@@ -610,7 +610,7 @@ object SessionTranscriptView {
         )
         val footerShowsProgress = state.isSubagentSession && working?.phase == WorkingActivity.Phase.running &&
             !working.needsInput && working.retry == null
-        return Projection(configuration, if (footerShowsProgress) null else working)
+        return Projection(configuration, if (footerShowsProgress) null else working, todos)
     }
 
     /**
@@ -1092,11 +1092,9 @@ private class AboveComposerPadding(
     private val top: Dp,
     private val bottomObstruction: Dp,
     private val bridge: SessionScrollEdgeBridge,
-    private val includesBottom: () -> Boolean = { true },
 ) : PaddingValues {
     override fun calculateTopPadding(): Dp = top
-    override fun calculateBottomPadding(): Dp =
-        if (includesBottom()) bottomObstruction + bridge.composerHeight.dp else 0.dp
+    override fun calculateBottomPadding(): Dp = bottomObstruction + bridge.composerHeight.dp
     override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = 0.dp
     override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = 0.dp
 }

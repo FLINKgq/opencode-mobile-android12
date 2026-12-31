@@ -105,6 +105,7 @@ data class TranscriptConfiguration(
     val listsAllHistory: Boolean = false,
     val showsEmptyState: Boolean = true,
     val isRunning: Boolean = false,
+    val showsEndContent: Boolean = false,
     /**
      * iOS `configuration.working?.handsOffToCopy`: the Working line is ending in the reply's copy
      * button, so the reply end that replaces it is already drawn and doesn't fade in.

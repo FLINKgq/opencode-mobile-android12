@@ -20,6 +20,7 @@ sealed interface TranscriptItemID {
     data object History : TranscriptItemID { override val key = "history" }
     data object Empty : TranscriptItemID { override val key = "empty" }
     data class Message(val stableID: String) : TranscriptItemID { override val key = "m:$stableID" }
+    data object EndContent : TranscriptItemID { override val key = "end-content" }
     data object Working : TranscriptItemID { override val key = "working" }
     data object NewDivider : TranscriptItemID { override val key = "new" }
 
@@ -30,6 +31,7 @@ sealed interface TranscriptItemID {
             Empty -> "empty"
             is Message -> "message"
             Working -> "working"
+            EndContent -> "end-content"
             NewDivider -> "new"
         }
 }
@@ -159,6 +161,7 @@ data class TranscriptListSnapshot(
             // Working closes the transcript; steering messages wait below it.
             if (configuration.isRunning) items += TranscriptItemID.Working
             items += queuedItems
+            if (configuration.showsEndContent) items += TranscriptItemID.EndContent
             return TranscriptListSnapshot(items, queuedItems, rows, props, userRuns(items, rows))
         }
 

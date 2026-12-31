@@ -50,7 +50,7 @@ import java.util.UUID
  * the field takes its new height at once and the composer card's `animateContentSize` animates it.
  */
 class SessionFeatureTestsComposer {
-    @Test fun pinnedTodosFollowSuccessfulSnapshotsInTheCurrentTurn() {
+    @Test fun todosFollowSuccessfulSnapshotsInTheCurrentTurn() {
         val row = OpenCodeJSONValue.Object(mapOf(
             "content" to OpenCodeJSONValue.Str("Review"),
             "status" to OpenCodeJSONValue.Str("in_progress"),

@@ -1,5 +1,8 @@
 package ai.opencode.feature.transcript
 
+import ai.opencode.feature.transcript.list.TranscriptItemID
+import ai.opencode.feature.transcript.list.TranscriptSnapshotBuilder
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,6 +49,19 @@ import org.junit.Test
  *   is read; the list measures it below the header through its content padding.
  */
 class NewMessagesListTests {
+    @Test
+    fun endContentIsTheFinalScrollingRowAndDisappearsWhenEmpty() {
+        val builder = TranscriptSnapshotBuilder()
+        val configuration = TranscriptConfiguration(isRunning = true, showsEndContent = true)
+
+        val withContent = builder.build(configuration, null, null)
+        assertEquals(listOf(TranscriptItemID.Working, TranscriptItemID.EndContent), withContent.items.takeLast(2))
+
+        val withoutContent = builder.build(configuration.copy(showsEndContent = false), null, null)
+        assertEquals(TranscriptItemID.Working, withoutContent.items.last())
+        assertFalse(TranscriptItemID.EndContent in withoutContent.items)
+    }
+
     /// The visible top is under the header: a divider still behind the header counts as read,
     /// one below it doesn't.
     @Test

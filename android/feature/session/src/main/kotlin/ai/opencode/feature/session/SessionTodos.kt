@@ -6,14 +6,11 @@ import ai.opencode.server.model.OpenCodeJSONValue
 import ai.opencode.server.model.OpenCodeToolCall
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 
 internal data class SessionTodo(val content: String, val status: String)
@@ -44,11 +41,8 @@ internal fun sessionTodos(items: List<OpenCodeTranscriptItem>): List<SessionTodo
 @Composable
 internal fun SessionTodos(todos: List<SessionTodo>, modifier: Modifier) {
     val colors = OpenCodeTheme.colors
-    val height = (LocalConfiguration.current.screenHeightDp / 5).coerceAtMost(164)
-    val scroll = rememberScrollState()
     Column(
-        modifier.fillMaxWidth().heightIn(max = height.dp).verticalScroll(scroll)
-            .padding(horizontal = 10.dp, vertical = 2.dp),
+        modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         todos.forEach { todo ->
