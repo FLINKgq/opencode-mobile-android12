@@ -64,6 +64,16 @@ class SessionFeatureTestsComposer {
             ))
         val items = listOf(write(row), write(failed = true), OpenCodeTranscriptItem.AssistantMarkdown("a", "OK"))
         assertEquals(listOf(SessionTodo("Review", "in_progress")), sessionTodos(items))
+        val completed = OpenCodeJSONValue.Object(mapOf(
+            "content" to OpenCodeJSONValue.Str("Review"),
+            "status" to OpenCodeJSONValue.Str("completed"),
+        ))
+        val pending = OpenCodeJSONValue.Object(mapOf("content" to OpenCodeJSONValue.Str("Ship")))
+        assertEquals(emptyList<SessionTodo>(), sessionTodos(items + write(completed)))
+        assertEquals(
+            listOf(SessionTodo("Review", "completed"), SessionTodo("Ship", "pending")),
+            sessionTodos(items + write(completed, pending)),
+        )
         assertEquals(emptyList<SessionTodo>(), sessionTodos(items + write()))
         assertEquals(emptyList<SessionTodo>(), sessionTodos(items + OpenCodeTranscriptItem.UserText("u", "Next")))
     }

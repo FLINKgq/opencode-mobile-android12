@@ -38,6 +38,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -74,6 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -121,21 +123,20 @@ enum class ComposerTextStyle(val rawValue: String) {
  * Panel isn't ported. Visual sizes are separate from hit targets, which stay at least 48 dp.
  */
 object ComposerTunables {
-    const val barHeight = 56f
+    const val barHeight = 54f
     const val cornerRadius = ai.opencode.feature.voice.ComposerMetrics.cornerRadius
     val textStyle = ComposerTextStyle.body
 
-    const val horizontalMargin = 20f
+    const val horizontalMargin = 26f
 
     /**
-     * With the keyboard up the composer widens to this margin, the same as its gap above the
-     * keys, so a tiny even margin rings it.
+     * With the keyboard up the composer widens to leave room for the model picker.
      */
-    const val keyboardHorizontalMargin = 8f
+    const val keyboardHorizontalMargin = 14f
     const val bottomGap = 0f
     const val keyboardGap = 8f
     const val innerHorizontal = 6f
-    const val innerVertical = 6f
+    const val innerVertical = 5f
     const val textLeading = 52f
     const val expandedTextLeading = 11f
     const val expandedTopInset = 16f
@@ -159,7 +160,7 @@ object ComposerTunables {
     const val queuedGlyphDrop = 1f
     const val plusScale = 17f
     const val buttonDiameter = 34f
-    /** A filled control's visible face (Send, Stop, Call); its target stays 48. */
+    /** Stop and Call's visible face; their targets stay 48. */
     const val faceDiameter = 40f
     const val trailingGap = 11f
     const val trailingSpacing = 4f
@@ -613,6 +614,16 @@ fun ComposerControlLabel(
         ) { glyph ->
             if (glyph.symbol == null) {
                 CircularProgressIndicator(Modifier.size(16.dp), color = foreground, strokeWidth = 2.dp)
+            } else if (glyph.symbol == "arrow.up") {
+                Canvas(Modifier.size(glyph.size * textScale)) {
+                    val tip = Offset(center.x, size.height * 0.19f)
+                    val shoulder = size.height * 0.44f
+                    val halfHead = size.width * 0.25f
+                    val stroke = size.width * 0.112f
+                    drawLine(foreground, tip, Offset(center.x, size.height * 0.81f), stroke, StrokeCap.Round)
+                    drawLine(foreground, tip, Offset(center.x - halfHead, shoulder), stroke, StrokeCap.Round)
+                    drawLine(foreground, tip, Offset(center.x + halfHead, shoulder), stroke, StrokeCap.Round)
+                }
             } else {
                 OpenCodeIcon(
                     glyph.symbol,
@@ -653,7 +664,7 @@ internal fun AnimatedContentTransitionScope<ControlGlyph>.controlGlyphSwap(reduc
 }
 
 /**
- * The trailing slot's face. Send, Stop and Call share one size, and a change of control blends
+ * The trailing slot's face. Send matches the mic, and a change of control blends
  * the colours, swaps the glyph and gives the face a small press, so the slot reads as one button.
  */
 @Composable
@@ -675,7 +686,10 @@ fun ComposerTrailingLabel(
         label = "trailingBackground",
     )
     val diameter by animateFloatAsState(
-        if (isMic) ComposerTunables.buttonDiameter else ComposerTunables.faceDiameter,
+        when (control) {
+            is ComposerTrailingControl.Send, ComposerTrailingControl.Mic -> ComposerTunables.buttonDiameter
+            ComposerTrailingControl.Stop, ComposerTrailingControl.Call -> ComposerTunables.faceDiameter
+        },
         Motion.layout.animation(MotionPhase.Enter, reduceMotion),
         label = "trailingDiameter",
     )

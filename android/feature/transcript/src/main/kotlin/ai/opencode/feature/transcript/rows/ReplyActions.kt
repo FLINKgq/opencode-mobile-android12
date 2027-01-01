@@ -142,6 +142,8 @@ fun ReplyActions(
                 OpenCodeIcon(
                     "arrow.uturn.backward",
                     contentDescription = rewindLabel,
+                    // Move the ink toward Copy while keeping the two targets distinct.
+                    modifier = Modifier.offset(x = (-22).dp),
                     size = (19f * min(LocalDensity.current.fontScale, 1.35f)).dp,
                     tint = OpenCodeTheme.colors.secondaryText,
                 )

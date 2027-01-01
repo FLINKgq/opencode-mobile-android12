@@ -44,11 +44,14 @@ internal fun sessionTodos(items: List<OpenCodeTranscriptItem>): List<SessionTodo
                 if (call.name != "todowrite" || call.status != OpenCodeToolCall.Status.Completed) continue
                 val rows = call.metadata["todos"] as? OpenCodeJSONValue.Array
                     ?: call.input.obj?.get("todos") as? OpenCodeJSONValue.Array ?: continue
-                return rows.values.mapNotNull { row ->
+                val todos = rows.values.mapNotNull { row ->
                     val fields = row.obj ?: return@mapNotNull null
                     val text = fields["content"]?.string?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
                     SessionTodo(text, fields["status"]?.string ?: "pending")
                 }
+                return todos.takeIf { list ->
+                    list.any { it.status != "completed" && it.status != "cancelled" }
+                }.orEmpty()
             }
             else -> Unit
         }
