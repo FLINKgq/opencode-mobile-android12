@@ -79,6 +79,7 @@
     <string name="session_mute">بی‌صدا کردن</string>
     <string name="session_muted">بی‌صدا</string>
     <string name="session_compact">فشرده‌سازی</string>
+    <string name="session_rewind_chat">برگرداندن گفتگو</string>
     <string name="session_fork">ایجاد انشعاب</string>
     <string name="session_toggle_on_description">روشن</string>
     <string name="session_toggle_off_description">خاموش</string>

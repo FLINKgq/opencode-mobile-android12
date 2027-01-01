@@ -78,6 +78,7 @@
     <string name="session_mute">Þagga</string>
     <string name="session_muted">Þögguð</string>
     <string name="session_compact">Þjappa</string>
+    <string name="session_rewind_chat">Spóla spjalli til baka</string>
     <string name="session_fork">Kvísla</string>
     <string name="session_toggle_on_description">Kveikt</string>
     <string name="session_toggle_off_description">Slökkt</string>

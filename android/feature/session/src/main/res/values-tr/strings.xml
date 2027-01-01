@@ -78,6 +78,7 @@
     <string name="session_mute">Sessize al</string>
     <string name="session_muted">Sessize alındı</string>
     <string name="session_compact">Kompakt</string>
+    <string name="session_rewind_chat">Sohbeti geri sar</string>
     <string name="session_fork">Dallandır</string>
     <string name="session_toggle_on_description">Açık</string>
     <string name="session_toggle_off_description">Kapalı</string>

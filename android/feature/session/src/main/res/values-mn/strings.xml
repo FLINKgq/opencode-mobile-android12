@@ -78,6 +78,7 @@
     <string name="session_mute">Мэдэгдлийг хаах</string>
     <string name="session_muted">Мэдэгдлийг хаасан</string>
     <string name="session_compact">Хураангуй</string>
+    <string name="session_rewind_chat">Чатыг буцаах</string>
     <string name="session_fork">Салаалах</string>
     <string name="session_toggle_on_description">Асаалттай</string>
     <string name="session_toggle_off_description">Унтраалттай</string>

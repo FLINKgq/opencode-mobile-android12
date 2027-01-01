@@ -78,6 +78,7 @@
     <string name="session_mute">Σίγαση</string>
     <string name="session_muted">Σε σίγαση</string>
     <string name="session_compact">Συμπαγές</string>
+    <string name="session_rewind_chat">Επαναφορά συνομιλίας</string>
     <string name="session_fork">Διακλάδωση</string>
     <string name="session_toggle_on_description">Ενεργό</string>
     <string name="session_toggle_off_description">Ανενεργό</string>

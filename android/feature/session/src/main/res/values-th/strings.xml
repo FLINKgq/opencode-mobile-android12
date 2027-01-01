@@ -78,6 +78,7 @@
     <string name="session_mute">ปิดการแจ้งเตือน</string>
     <string name="session_muted">ปิดการแจ้งเตือนแล้ว</string>
     <string name="session_compact">บีบอัด</string>
+    <string name="session_rewind_chat">ย้อนการสนทนา</string>
     <string name="session_fork">แตกแขนง</string>
     <string name="session_toggle_on_description">เปิด</string>
     <string name="session_toggle_off_description">ปิด</string>

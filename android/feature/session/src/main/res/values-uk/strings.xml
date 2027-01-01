@@ -78,6 +78,7 @@
     <string name="session_mute">Вимкнути сповіщення</string>
     <string name="session_muted">Сповіщення вимкнено</string>
     <string name="session_compact">Стиснути</string>
+    <string name="session_rewind_chat">Відкотити повідомлення</string>
     <string name="session_fork">Відгалузити</string>
     <string name="session_toggle_on_description">Увімкнено</string>
     <string name="session_toggle_off_description">Вимкнено</string>

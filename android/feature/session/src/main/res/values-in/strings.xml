@@ -78,6 +78,7 @@
     <string name="session_mute">Bisukan</string>
     <string name="session_muted">Dibisukan</string>
     <string name="session_compact">Kompak</string>
+    <string name="session_rewind_chat">Mundurkan percakapan</string>
     <string name="session_fork">Cabangkan</string>
     <string name="session_toggle_on_description">Aktif</string>
     <string name="session_toggle_off_description">Nonaktif</string>

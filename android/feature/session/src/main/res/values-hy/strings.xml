@@ -78,6 +78,7 @@
     <string name="session_mute">Լռեցնել</string>
     <string name="session_muted">Լռեցված</string>
     <string name="session_compact">Կոմպակտ</string>
+    <string name="session_rewind_chat">Հետ տալ զրույցը</string>
     <string name="session_fork">Ստեղծել ճյուղ</string>
     <string name="session_toggle_on_description">Միացված</string>
     <string name="session_toggle_off_description">Անջատված</string>

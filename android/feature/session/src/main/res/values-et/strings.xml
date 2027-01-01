@@ -78,6 +78,7 @@
     <string name="session_mute">Vaigista</string>
     <string name="session_muted">Vaigistatud</string>
     <string name="session_compact">Kompaktne</string>
+    <string name="session_rewind_chat">Keri vestlus tagasi</string>
     <string name="session_fork">Hargne</string>
     <string name="session_toggle_on_description">Sees</string>
     <string name="session_toggle_off_description">Väljas</string>

@@ -78,6 +78,7 @@
     <string name="session_mute">Apklusināt</string>
     <string name="session_muted">Apklusināta</string>
     <string name="session_compact">Saspiest</string>
+    <string name="session_rewind_chat">Attīt sarunu</string>
     <string name="session_fork">Atzarot</string>
     <string name="session_toggle_on_description">Ieslēgts</string>
     <string name="session_toggle_off_description">Izslēgts</string>

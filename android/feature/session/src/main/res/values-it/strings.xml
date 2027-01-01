@@ -78,6 +78,7 @@
     <string name="session_mute">Silenzia</string>
     <string name="session_muted">Silenziata</string>
     <string name="session_compact">Compatta</string>
+    <string name="session_rewind_chat">Torna indietro nella chat</string>
     <string name="session_fork">Crea una nuova sessione</string>
     <string name="session_toggle_on_description">Attivato</string>
     <string name="session_toggle_off_description">Disattivato</string>

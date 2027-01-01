@@ -79,6 +79,7 @@
     <string name="session_mute">މިއުޓް ކުރާ</string>
     <string name="session_muted">މިއުޓްކޮށްފައި</string>
     <string name="session_compact">ކުރުކުރާ</string>
+    <string name="session_rewind_chat">ޗެޓް ފަހަތަށް ގެންދޭ</string>
     <string name="session_fork">ފޯކް ކުރާ</string>
     <string name="session_toggle_on_description">އޮން</string>
     <string name="session_toggle_off_description">އޮފް</string>

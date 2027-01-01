@@ -78,6 +78,7 @@
     <string name="session_mute">Dezactivează notificările</string>
     <string name="session_muted">Cu notificările oprite</string>
     <string name="session_compact">Compactează</string>
+    <string name="session_rewind_chat">Derulează conversația înapoi</string>
     <string name="session_fork">Derivează</string>
     <string name="session_toggle_on_description">Activat</string>
     <string name="session_toggle_off_description">Dezactivat</string>

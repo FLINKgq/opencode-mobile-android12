@@ -78,6 +78,7 @@
     <string name="session_mute">Mettre en sourdine</string>
     <string name="session_muted">En sourdine</string>
     <string name="session_compact">Compacter</string>
+    <string name="session_rewind_chat">Revenir en arrière dans la discussion</string>
     <string name="session_fork">Bifurquer</string>
     <string name="session_toggle_on_description">Activé</string>
     <string name="session_toggle_off_description">Désactivé</string>

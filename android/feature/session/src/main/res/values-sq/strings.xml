@@ -78,6 +78,7 @@
     <string name="session_mute">Hesht</string>
     <string name="session_muted">Pa zë</string>
     <string name="session_compact">Kompakt</string>
+    <string name="session_rewind_chat">Kthe bisedën pas</string>
     <string name="session_fork">Degëzo</string>
     <string name="session_toggle_on_description">Aktivizuar</string>
     <string name="session_toggle_off_description">Çaktivizuar</string>

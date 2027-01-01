@@ -78,6 +78,7 @@
     <string name="session_mute">បិទការជូនដំណឹង</string>
     <string name="session_muted">បានបិទការជូនដំណឹង</string>
     <string name="session_compact">បង្រួម</string>
+    <string name="session_rewind_chat">ត្រឡប់ទៅសារមុន</string>
     <string name="session_fork">បំបែកទៅសម័យថ្មី</string>
     <string name="session_toggle_on_description">បើក</string>
     <string name="session_toggle_off_description">បិទ</string>

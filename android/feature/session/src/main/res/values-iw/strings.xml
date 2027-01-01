@@ -79,6 +79,7 @@
     <string name="session_mute">השתק</string>
     <string name="session_muted">מושתקת</string>
     <string name="session_compact">צמצם</string>
+    <string name="session_rewind_chat">חזרה אחורה בצ׳אט</string>
     <string name="session_fork">פצל</string>
     <string name="session_toggle_on_description">פעיל</string>
     <string name="session_toggle_off_description">כבוי</string>

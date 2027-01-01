@@ -78,6 +78,7 @@
     <string name="session_mute">Stummschalten</string>
     <string name="session_muted">Stummgeschaltet</string>
     <string name="session_compact">Komprimieren</string>
+    <string name="session_rewind_chat">Chat zurücksetzen</string>
     <string name="session_fork">Abzweigen</string>
     <string name="session_toggle_on_description">Ein</string>
     <string name="session_toggle_off_description">Aus</string>

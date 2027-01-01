@@ -78,6 +78,7 @@
     <string name="session_mute">Slå notifikationer fra</string>
     <string name="session_muted">Lydløs</string>
     <string name="session_compact">Kompakt</string>
+    <string name="session_rewind_chat">Spol chatten tilbage</string>
     <string name="session_fork">Forgren</string>
     <string name="session_toggle_on_description">Til</string>
     <string name="session_toggle_off_description">Fra</string>

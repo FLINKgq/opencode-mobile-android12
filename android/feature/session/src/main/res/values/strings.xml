@@ -79,6 +79,7 @@
     <string name="session_mute">Mute</string>
     <string name="session_muted">Muted</string>
     <string name="session_compact">Compact</string>
+    <string name="session_rewind_chat">Rewind chat</string>
     <string name="session_fork">Fork</string>
     <string name="session_toggle_on_description">On</string>
     <string name="session_toggle_off_description">Off</string>

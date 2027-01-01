@@ -78,6 +78,7 @@
     <string name="session_mute">Утишај</string>
     <string name="session_muted">Утишано</string>
     <string name="session_compact">Цомпацт</string>
+    <string name="session_rewind_chat">Врати разговор уназад</string>
     <string name="session_fork">Нова грана</string>
     <string name="session_toggle_on_description">Укључено</string>
     <string name="session_toggle_off_description">Искључено</string>

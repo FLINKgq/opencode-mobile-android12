@@ -78,6 +78,7 @@
     <string name="session_mute">Tắt thông báo</string>
     <string name="session_muted">Đã tắt thông báo</string>
     <string name="session_compact">Nhỏ gọn</string>
+    <string name="session_rewind_chat">Tua lại cuộc trò chuyện</string>
     <string name="session_fork">Tách nhánh</string>
     <string name="session_toggle_on_description">Bật</string>
     <string name="session_toggle_off_description">Tắt</string>

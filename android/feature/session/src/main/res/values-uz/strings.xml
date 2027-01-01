@@ -78,6 +78,7 @@
     <string name="session_mute">Bildirishnomalarni o‘chirish</string>
     <string name="session_muted">Bildirishnomalar o‘chirilgan</string>
     <string name="session_compact">Ixcham</string>
+    <string name="session_rewind_chat">Suhbatni orqaga qaytarish</string>
     <string name="session_fork">Tarmoqlash</string>
     <string name="session_toggle_on_description">Yoqilgan</string>
     <string name="session_toggle_off_description">O‘chirilgan</string>

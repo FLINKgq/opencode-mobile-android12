@@ -219,6 +219,23 @@ class RunErrorTests {
         store.finish()
     }
 
+    @Test fun rewindMenuGroupsAttachmentsAndOnlyListsTheReadersOwnRestorableMessagesNewestFirst() {
+        val file = OpenCodeTranscriptFile("f", "notes.txt", "text/plain", path = "/notes.txt")
+        val items = listOf(
+            OpenCodeTranscriptItem.UserText("u1", "Start"),
+            OpenCodeTranscriptItem.AssistantMarkdown("a1", "Reply"),
+            OpenCodeTranscriptItem.UserText("agent", "Agent", source = OpenCodePromptSource.Session(id = "ses_child")),
+            OpenCodeTranscriptItem.UserImages("gone-images", listOf(OpenCodeImageAttachment("x", isUnavailable = true))),
+            OpenCodeTranscriptItem.UserFiles("u2-files", listOf(file)),
+            OpenCodeTranscriptItem.UserText("u3", "Attached"),
+            OpenCodeTranscriptItem.UserImages("u3-images", listOf(OpenCodeImageAttachment("img", data = pngData, name = "photo.png"))),
+        )
+        assertEquals(
+            listOf(RewindChoice("u3", "Attached", "photo.png"), RewindChoice("u2", "", "notes.txt"), RewindChoice("u1", "Start", "")),
+            rewindChoices(items),
+        )
+    }
+
     @Test fun chatRewindKeepsTheChosenReplyAndUndoBringsBackTheDraft() = sessionTest { h ->
         val staged = LockIsolated(listOf<String>())
         val turns = failedTurn.take(4)

@@ -78,6 +78,7 @@
     <string name="session_mute">Sløkk fráboðanir</string>
     <string name="session_muted">Fráboðanir sløktar</string>
     <string name="session_compact">Kompakt</string>
+    <string name="session_rewind_chat">Spola kjattið aftur</string>
     <string name="session_fork">Greina</string>
     <string name="session_toggle_on_description">Tendrað</string>
     <string name="session_toggle_off_description">Sløkt</string>

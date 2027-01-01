@@ -78,6 +78,7 @@
     <string name="session_mute">Tysta</string>
     <string name="session_muted">Tystad</string>
     <string name="session_compact">Kompakt</string>
+    <string name="session_rewind_chat">Spola tillbaka chatten</string>
     <string name="session_fork">Förgrena</string>
     <string name="session_toggle_on_description">På</string>
     <string name="session_toggle_off_description">Av</string>

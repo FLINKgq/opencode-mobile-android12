@@ -78,6 +78,7 @@
     <string name="session_mute">靜音</string>
     <string name="session_muted">已靜音</string>
     <string name="session_compact">精簡</string>
+    <string name="session_rewind_chat">回溯對話</string>
     <string name="session_fork">分支</string>
     <string name="session_toggle_on_description">開啟</string>
     <string name="session_toggle_off_description">關閉</string>

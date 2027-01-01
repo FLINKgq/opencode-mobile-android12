@@ -78,6 +78,7 @@
     <string name="session_mute">Stlmiť</string>
     <string name="session_muted">Stlmené</string>
     <string name="session_compact">Zhutniť</string>
+    <string name="session_rewind_chat">Vrátiť čet späť</string>
     <string name="session_fork">Vytvoriť vetvu</string>
     <string name="session_toggle_on_description">Zapnuté</string>
     <string name="session_toggle_off_description">Vypnuté</string>

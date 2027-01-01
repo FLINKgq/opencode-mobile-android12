@@ -78,6 +78,7 @@
     <string name="session_mute">Ztlumit</string>
     <string name="session_muted">Ztlumené</string>
     <string name="session_compact">Kompaktní</string>
+    <string name="session_rewind_chat">Vrátit chat zpět</string>
     <string name="session_fork">Vytvořit větev</string>
     <string name="session_toggle_on_description">Zapnuto</string>
     <string name="session_toggle_off_description">Vypnuto</string>

@@ -79,6 +79,7 @@
     <string name="session_mute">كتم</string>
     <string name="session_muted">مكتومة</string>
     <string name="session_compact">إيجاز</string>
+    <string name="session_rewind_chat">إرجاع المحادثة</string>
     <string name="session_fork">تفريع</string>
     <string name="session_toggle_on_description">تشغيل</string>
     <string name="session_toggle_off_description">إيقاف</string>

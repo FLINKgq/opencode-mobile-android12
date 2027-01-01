@@ -78,6 +78,7 @@
     <string name="session_mute">Mykistä</string>
     <string name="session_muted">Mykistetty</string>
     <string name="session_compact">Tiivistä</string>
+    <string name="session_rewind_chat">Kelaa keskustelua taaksepäin</string>
     <string name="session_fork">Haarauta</string>
     <string name="session_toggle_on_description">Käytössä</string>
     <string name="session_toggle_off_description">Pois käytöstä</string>

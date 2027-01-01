@@ -78,6 +78,7 @@
     <string name="session_mute">Utišaj</string>
     <string name="session_muted">Utišano</string>
     <string name="session_compact">Sažeto</string>
+    <string name="session_rewind_chat">Vrati razgovor unazad</string>
     <string name="session_fork">Forkaj</string>
     <string name="session_toggle_on_description">Uključeno</string>
     <string name="session_toggle_off_description">Isključeno</string>

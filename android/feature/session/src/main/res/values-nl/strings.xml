@@ -78,6 +78,7 @@
     <string name="session_mute">Dempen</string>
     <string name="session_muted">Gedempt</string>
     <string name="session_compact">Comprimeren</string>
+    <string name="session_rewind_chat">Chat terugspoelen</string>
     <string name="session_fork">Afsplitsen</string>
     <string name="session_toggle_on_description">Aan</string>
     <string name="session_toggle_off_description">Uit</string>

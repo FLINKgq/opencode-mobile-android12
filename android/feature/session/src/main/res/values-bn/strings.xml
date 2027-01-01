@@ -78,6 +78,7 @@
     <string name="session_mute">মিউট করুন</string>
     <string name="session_muted">মিউট করা</string>
     <string name="session_compact">সংক্ষিপ্ত</string>
+    <string name="session_rewind_chat">চ্যাট আগের অবস্থায় ফেরান</string>
     <string name="session_fork">ফর্ক</string>
     <string name="session_toggle_on_description">চালু</string>
     <string name="session_toggle_off_description">বন্ধ</string>

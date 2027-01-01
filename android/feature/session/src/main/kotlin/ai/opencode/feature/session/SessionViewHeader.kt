@@ -405,6 +405,14 @@ private fun HeaderTitle(
 @Composable
 private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeaderModel, listContext: SessionListContext) {
     var expanded by remember { mutableStateOf(false) }
+    var showsRewind by remember(model.sessionID) { mutableStateOf(false) }
+    val canRewind by store.observe { it.canRewindChat && (it.items.isNotEmpty() || it.hasEarlierItems) }
+    if (showsRewind && canRewind) {
+        SessionRewindSheet(store, onDismiss = { showsRewind = false })
+    }
+    LaunchedEffect(canRewind) {
+        if (!canRewind) showsRewind = false
+    }
     var anchorBottom by remember { mutableIntStateOf(0) }
     val view = LocalView.current
     // TalkBack goes back to More once Session Info, opened from the menu, closes (as VoiceOver
@@ -443,6 +451,10 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
             onDismiss = { expanded = false },
             title = model.sessionTitle ?: stringResource(R.string.session_untitled_title),
             renameTitle = model.renameTitle,
+            onRewind = if (canRewind) ({
+                expanded = false
+                showsRewind = true
+            }) else null,
             listContext = listContext,
             more = more,
             send = {
@@ -466,6 +478,7 @@ private fun SessionMenu(
     onDismiss: () -> Unit,
     title: String,
     renameTitle: String,
+    onRewind: (() -> Unit)?,
     listContext: SessionListContext,
     more: AccessibilityFocusTarget,
     send: (Action) -> Unit,
@@ -520,6 +533,9 @@ private fun SessionMenu(
             SFSymbol.Pencil,
             if (listContext.isPinned == null) Modifier.accessibilityFocusTarget(firstRow) else Modifier,
         ) { menu(SessionSheetFeature.Action.RenameTapped(currentTitle = renameTitle)) }
+        if (onRewind != null) {
+            MenuItem(stringResource(R.string.session_rewind_chat), SFSymbol.ArrowUturnBackward, onClick = onRewind)
+        }
         MenuItem(stringResource(R.string.session_copy_session_id), SFSymbol.SquareOnSquare) { menu(SessionSheetFeature.Action.CopySessionIDTapped) }
         if (listContext.isPinned != null) {
             MenuItem(
