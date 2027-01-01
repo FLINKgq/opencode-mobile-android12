@@ -1,11 +1,13 @@
 package ai.opencode.feature.transcript.list
 
 import ai.opencode.feature.transcript.NewMessagesPlacement
+import ai.opencode.feature.transcript.ReplyRewind
 import ai.opencode.feature.transcript.RowProps
 import ai.opencode.feature.transcript.TranscriptConfiguration
 import ai.opencode.feature.transcript.TranscriptEntry
 import ai.opencode.feature.transcript.TranscriptRowIdentityPlan
 import ai.opencode.feature.transcript.user.TranscriptSendFailure
+import ai.opencode.feature.transcript.user.TranscriptUserMessage
 import ai.opencode.feature.transcript.user.UserMessageRun
 import ai.opencode.server.model.OpenCodeDelivery
 import ai.opencode.server.model.OpenCodeQueuedInput
@@ -98,6 +100,17 @@ data class TranscriptListSnapshot(
                 null
             }
 
+            // Bind using admitted stable IDs in one pass. An uneditable turn is a boundary
+            // too: never skip it and silently jump to a different user's prompt.
+            var awaitingPrompt: String? = null
+            var lastPrompt: String? = null
+            fun bindRewind(prompt: String?, last: Boolean) {
+                val reply = awaitingPrompt ?: return
+                awaitingPrompt = null
+                if (prompt == null) return
+                props[reply] = (props[reply] ?: RowProps()).copy(rewind = ReplyRewind(prompt, last))
+            }
+
             fun admit(list: List<Pair<String, MessageRow>>): List<TranscriptItemID> = list.mapNotNull { (stableID, row) ->
                 if (rows.containsKey(stableID)) return@mapNotNull null
                 rows[stableID] = row
@@ -105,11 +118,20 @@ data class TranscriptListSnapshot(
                     is MessageRow.Entry -> {
                         var p = RowProps(isGrowing = stableID == growingStableID)
                         val entry = row.entry
-                        if (!configuration.isRunning && configuration.sessionID != null && entry is TranscriptEntry.UserGroup &&
-                            row.failure == null && row.note == null &&
-                            ai.opencode.feature.transcript.user.TranscriptUserMessage.from(entry)?.isFromAgent == false
-                        ) {
-                            p = p.copy(canEditMessage = true)
+                        if (!configuration.isRunning && configuration.sessionID != null) {
+                            if (entry is TranscriptEntry.UserGroup) {
+                                val message = if (row.failure == null && row.note == null) TranscriptUserMessage.from(entry) else null
+                                if (message?.isFromAgent == false) p = p.copy(canEditMessage = true)
+                                if (configuration.canRewindChat) {
+                                    lastPrompt = message?.takeIf { it.canRewind }?.id
+                                    bindRewind(lastPrompt, last = false)
+                                }
+                            } else if (configuration.canRewindChat && entry is TranscriptEntry.ReplyEnd) {
+                                awaitingPrompt = stableID
+                            } else if (entry is TranscriptEntry.Single && (entry.item as? OpenCodeTranscriptItem.Notice)?.goal != null) {
+                                awaitingPrompt = null
+                                lastPrompt = null
+                            }
                         }
                         val item = (entry as? TranscriptEntry.Single)?.item
                         if (item is OpenCodeTranscriptItem.RunError && configuration.actionableRunErrorID == item.id) {
@@ -138,6 +160,7 @@ data class TranscriptListSnapshot(
             }
 
             val entryItems = admit(entryRows)
+            bindRewind(lastPrompt, last = true)
             val queuedItems = admit(queuedRows)
 
             val items = mutableListOf<TranscriptItemID>()

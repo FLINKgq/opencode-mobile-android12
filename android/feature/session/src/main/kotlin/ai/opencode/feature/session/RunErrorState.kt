@@ -81,6 +81,11 @@ val State.editableLastMessage: EditableMessage?
         return if (attached) null else EditableMessage(item.id, item.text)
     }
 
+// A second stage could restore project files from an older, file-inclusive undo.
+internal val State.canRewindChat: Boolean
+    get() = session != null && session?.revertMessageID == null && !isRunning && !isUndoingLastMessage &&
+        !hasPendingRequests && queuedInputs.isEmpty() && failedSends.isEmpty() && optimisticPromptIDs.isEmpty()
+
 /**
  * Rebuilds one of the reader's delivered prompts ([messageID]) with its text, images, pasted text
  * cards, and uploaded file references so Revert to Here can put the whole message back in the

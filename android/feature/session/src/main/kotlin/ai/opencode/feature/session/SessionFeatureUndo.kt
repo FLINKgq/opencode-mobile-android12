@@ -67,6 +67,7 @@ internal fun SessionFeature.stageRevert(
     sessionID: String,
     restoring: PendingPrompt,
     state: State,
+    messagesOnly: Boolean = false,
 ): Reduced<State, Action> {
     val server = state.server
     val client = openCodeClient
@@ -75,7 +76,8 @@ internal fun SessionFeature.stageRevert(
         state.copy(isUndoingLastMessage = true),
         Effect.run<Action> { send ->
             try {
-                client.stageRevert(server, sessionID, messageID)
+                val stage = if (messagesOnly) client.stageChatRevert else client.stageRevert
+                stage(server, sessionID, messageID)
             } catch (error: OpenCodeClientError) {
                 send(Action.MessageReverted(sessionID, messageID, restoring, error))
                 return@run

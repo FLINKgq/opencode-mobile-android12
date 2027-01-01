@@ -26,6 +26,20 @@ class SessionSheetWireTests {
     private val model = OpenCodeModelRef(id = "fixture-model", providerID = "fixture")
     private fun json(text: String): JsonElement = Json.parseToJsonElement(text)
 
+    @Test fun rewindingChatExplicitlyLeavesFilesAlone() = runTest {
+        val fixture = WireFixture { Reply.status(204) }
+        try {
+            OpenCodeClient.liveValue.stageChatRevert(fixture.server, "ses_1", "msg_2")
+            OpenCodeClient.liveValue.stageRevert(fixture.server, "ses_1", "msg_1")
+            val requests = fixture.requests
+            assertEquals(List(2) { "POST /api/session/ses_1/revert/stage" }, requests.map { it.route })
+            assertEquals(json("""{"messageID":"msg_2","files":false}"""), requests[0].json())
+            assertEquals(json("""{"messageID":"msg_1"}"""), requests[1].json())
+        } finally {
+            fixture.close()
+        }
+    }
+
     @Test fun contextDecodingMatchesTheTUI() {
         fun reading(messages: String, next: Boolean = false): OpenCodeContextReading {
             val cursor = if (next) ""","cursor":{"next":"c1"}""" else ""

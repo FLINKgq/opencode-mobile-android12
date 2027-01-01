@@ -21,6 +21,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 data class RowProps(
     val canSendNow: Boolean = false,
     val canEditMessage: Boolean = false,
+    val rewind: ReplyRewind? = null,
     /** The running reply's last text row: streamed text there holds its lines. */
     val isGrowing: Boolean = false,
     val runErrorActions: List<OpenCodeRunError.Action> = emptyList(),
@@ -28,6 +29,10 @@ data class RowProps(
     /** The targets of the session IDs this row reported showing. */
     val sessionLinks: Map<String, SessionLinkTarget> = emptyMap(),
 )
+
+/** The first prompt to hide. Only the final reply rewinds its own prompt. */
+@Immutable
+data class ReplyRewind(val promptID: String, val editsLastPrompt: Boolean)
 
 /**
  * View-local row state (tool, compaction, Show More, link-list disclosure) owned by the list, never

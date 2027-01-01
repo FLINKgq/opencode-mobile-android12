@@ -553,6 +553,7 @@ object SessionTranscriptView {
         val actionableErrorID = state.actionableRunErrorID
         val todos = sessionTodos(state.items.subList(0, state.revertBoundaryIndex ?: state.items.size))
         val configuration = TranscriptConfiguration(
+            canRewindChat = state.canRewindChat && !showsWorking,
             server = state.server,
             sessionID = state.session?.id,
             directory = state.session?.directory,
@@ -704,7 +705,7 @@ object SessionTranscriptView {
         is TranscriptAction.FailedSendEditTapped -> Action.FailedSendEditTapped(action.messageID)
         is TranscriptAction.FailedSendDeleteTapped -> Action.FailedSendDeleteTapped(action.messageID)
         is TranscriptAction.RunErrorActionTapped -> Action.RunErrorActionTapped(action.action)
-        is TranscriptAction.RevertToHereTapped -> Action.RevertToHereTapped(action.messageID)
+        is TranscriptAction.RevertToHereTapped -> Action.RevertToHereTapped(action.messageID, action.messagesOnly)
         TranscriptAction.RedoTapped -> Action.RedoTapped
         is TranscriptAction.PendingInputSendNowTapped -> Action.PendingInputSendNowTapped(action.inputID)
         is TranscriptAction.PendingInputMoveToQueueTapped -> Action.PendingInputMoveToQueueTapped(action.inputID)

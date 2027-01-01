@@ -773,7 +773,7 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         /** Edit's undo landed (or failed): the message's words go back to the composer. */
         data class LastMessageUndone(val sessionID: String, val messageID: String, val text: String, val error: OpenCodeClientError?) : Action
         /** Revert the session to just before one of the reader's messages. */
-        data class RevertToHereTapped(val messageID: String) : Action
+        data class RevertToHereTapped(val messageID: String, val messagesOnly: Boolean = false) : Action
         /** A staged revert from a message's context menu landed (or failed). */
         data class MessageReverted(
             val sessionID: String,

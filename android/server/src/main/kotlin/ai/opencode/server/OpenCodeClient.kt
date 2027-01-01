@@ -71,6 +71,7 @@ import ai.opencode.server.live.requestSetPushSessionMuted
 import ai.opencode.server.live.requestShell
 import ai.opencode.server.live.requestShellOutput
 import ai.opencode.server.live.requestSkills
+import ai.opencode.server.live.requestStageChatRevert
 import ai.opencode.server.live.requestStageRevert
 import ai.opencode.server.live.requestStartIntegrationOAuth
 import ai.opencode.server.live.requestStartIntegrationOAuthMethod
@@ -242,6 +243,8 @@ data class OpenCodeClient(
     val compactSession: suspend (server: OpenCodeServer, sessionID: String) -> Unit,
     /** Undoes from a message on (V2's `revert/stage`, as the TUI's `/undo`). */
     val stageRevert: suspend (server: OpenCodeServer, sessionID: String, messageID: String) -> Unit,
+    /** Rewind only the conversation. Leave working tree files alone. */
+    val stageChatRevert: suspend (server: OpenCodeServer, sessionID: String, messageID: String) -> Unit,
     /** Redo: brings back what `stageRevert` hid, files included. */
     val clearRevert: suspend (server: OpenCodeServer, sessionID: String) -> Unit,
     /** Copies the whole session into a new root session. */
@@ -400,6 +403,7 @@ data class OpenCodeClient(
             archivedSessions = ::requestArchivedSessions,
             compactSession = ::requestCompactSession,
             stageRevert = ::requestStageRevert,
+            stageChatRevert = ::requestStageChatRevert,
             clearRevert = ::requestClearRevert,
             forkSession = ::requestForkSession,
             exportSession = ::requestExportSession,
@@ -501,6 +505,7 @@ data class OpenCodeClient(
                     archivedSessions = { _, _, _ -> unimplemented("archivedSessions") },
                     compactSession = { _, _ -> unimplemented("compactSession") },
                     stageRevert = { _, _, _ -> unimplemented("stageRevert") },
+                    stageChatRevert = { _, _, _ -> unimplemented("stageChatRevert") },
                     clearRevert = { _, _ -> unimplemented("clearRevert") },
                     forkSession = { _, _ -> unimplemented("forkSession") },
                     exportSession = { _, _ -> unimplemented("exportSession") },

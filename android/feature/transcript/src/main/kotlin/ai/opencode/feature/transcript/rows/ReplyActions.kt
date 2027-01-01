@@ -8,12 +8,14 @@ import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.feature.media.TranscriptMetrics
 import ai.opencode.feature.transcript.R
+import ai.opencode.feature.transcript.ReplyRewind
 import ai.opencode.feature.transcript.markdown.OpenCodeMarkdownBlock
 import ai.opencode.feature.transcript.user.TranscriptDragPayload
 import ai.opencode.feature.transcript.user.transcriptDragSource
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
@@ -82,7 +84,13 @@ object ReplyCopyGlyph {
  * clipboard for `TranscriptAction.CopyTextTapped`, as on iOS.
  */
 @Composable
-fun ReplyActions(texts: List<String>, modifier: Modifier = Modifier, onCopy: (String) -> Unit) {
+fun ReplyActions(
+    texts: List<String>,
+    rewind: ReplyRewind?,
+    onRewind: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    onCopy: (String) -> Unit,
+) {
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) {
         if (!copied) return@LaunchedEffect
@@ -97,11 +105,10 @@ fun ReplyActions(texts: List<String>, modifier: Modifier = Modifier, onCopy: (St
     val dragPayload = remember(texts) { TranscriptDragPayload.MarkdownBlocks(texts.flatMap { OpenCodeMarkdownBlock.blocks(it) }) }
     val label = if (copied) stringResource(CoreR.string.common_copied) else stringResource(R.string.transcript_reply_copy_description)
     // Its slot already starts 15 dp out from the text, 1 dp from the screen's edge; the target goes no further.
-    ReplyCopyGlyph.Glyph(
-        copied = copied,
-        modifier = modifier
-            .offset(x = ReplyCopyGlyph.leading)
-            .rowHitTarget(
+    Row(modifier.offset(x = ReplyCopyGlyph.leading), verticalAlignment = Alignment.CenterVertically) {
+        ReplyCopyGlyph.Glyph(
+            copied = copied,
+            modifier = Modifier.rowHitTarget(
                 top = TranscriptMetrics.flowHalf,
                 bottom = ReplyCopyGlyph.targetBottom,
                 leading = 0.dp,
@@ -114,7 +121,33 @@ fun ReplyActions(texts: List<String>, modifier: Modifier = Modifier, onCopy: (St
                         onClick { copy(); true }
                     },
             ),
-    )
+        )
+        if (rewind != null) {
+            val rewindLabel = stringResource(
+                if (rewind.editsLastPrompt) R.string.transcript_run_error_edit_last_message
+                else R.string.transcript_message_revert_to_here,
+            )
+            // Keep both 48 dp hit targets distinct, including Copy's trailing reach.
+            Box(
+                Modifier
+                    .offset(x = TranscriptMetrics.flowHalf)
+                    .rowHitTarget(
+                        bottom = ReplyCopyGlyph.targetBottom,
+                        leading = 0.dp,
+                        target = Modifier.rowClickable { onRewind(rewind.promptID) },
+                    )
+                    .width(ReplyCopyGlyph.slot),
+                contentAlignment = Alignment.Center,
+            ) {
+                OpenCodeIcon(
+                    "arrow.uturn.backward",
+                    contentDescription = rewindLabel,
+                    size = (19f * min(LocalDensity.current.fontScale, 1.35f)).dp,
+                    tint = OpenCodeTheme.colors.secondaryText,
+                )
+            }
+        }
+    }
 }
 
 /** A centred time, the day a step heavier, like Messages (iOS `TranscriptTimeStamp`). */

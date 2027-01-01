@@ -219,6 +219,35 @@ class RunErrorTests {
         store.finish()
     }
 
+    @Test fun chatRewindKeepsTheChosenReplyAndUndoBringsBackTheDraft() = sessionTest { h ->
+        val staged = LockIsolated(listOf<String>())
+        val turns = failedTurn.take(4)
+        val store = h.store(h.state(turns, draft = "Draft")) {
+            this[HapticsClient] = HapticsRecorder().client
+            this[OpenCodeClient] = this[OpenCodeClient].copy(
+                stageChatRevert = { _, sessionID, messageID -> staged.append("$sessionID $messageID") },
+                clearRevert = { _, _ -> },
+            )
+        }
+        store.send(Action.RevertToHereTapped("msg_ask", messagesOnly = true)) { it.copy(isUndoingLastMessage = true) }
+        store.receive(Action.MessageReverted::class) {
+            it.copy(isUndoingLastMessage = false)
+                .setRevertMessageID("msg_ask")
+                .withDraft("Draft\n\nTighten the drawer")
+                .withUndoSnapshot(UndoSnapshot(restoredDraft = "Draft\n\nTighten the drawer", priorDraft = "Draft"))
+                .copy(composerFocusRequest = 1)
+        }
+        store.receive(acceptedTranscriptUpdated)
+        assertEquals(listOf("msg_earlier", "msg_hello-text-0", "undone-msg_ask"), store.state.visibleItems.map { it.id })
+        store.send(Action.RevertToHereTapped("msg_earlier", messagesOnly = true))
+        assertEquals(listOf("ses_1 msg_ask"), staged.value)
+        store.send(Action.RedoTapped)
+        store.receive(Action.Redone::class) { it.setRevertMessageID(null).withDraft("Draft").withUndoSnapshot(null) }
+        store.receive(acceptedTranscriptUpdated)
+        assertEquals(turns, store.state.visibleItems)
+        store.finish()
+    }
+
     @Test fun revertToHereStagesRevertRestoresPromptAndFocusesComposer() = sessionTest { h ->
         val staged = LockIsolated(listOf<String>())
         val haptics = HapticsRecorder()

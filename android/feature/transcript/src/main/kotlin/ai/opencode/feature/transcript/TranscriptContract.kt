@@ -34,7 +34,7 @@ sealed interface TranscriptAction {
     data class FailedSendEditTapped(val messageID: String) : TranscriptAction
     data class FailedSendDeleteTapped(val messageID: String) : TranscriptAction
     data class RunErrorActionTapped(val action: OpenCodeRunError.Action) : TranscriptAction
-    data class RevertToHereTapped(val messageID: String) : TranscriptAction
+    data class RevertToHereTapped(val messageID: String, val messagesOnly: Boolean = false) : TranscriptAction
     data object RedoTapped : TranscriptAction
     data class PendingInputSendNowTapped(val inputID: String) : TranscriptAction
     data class PendingInputMoveToQueueTapped(val inputID: String) : TranscriptAction
@@ -105,6 +105,7 @@ data class TranscriptConfiguration(
     val listsAllHistory: Boolean = false,
     val showsEmptyState: Boolean = true,
     val isRunning: Boolean = false,
+    val canRewindChat: Boolean = false,
     val showsEndContent: Boolean = false,
     /**
      * iOS `configuration.working?.handsOffToCopy`: the Working line is ending in the reply's copy
@@ -148,6 +149,7 @@ data class TranscriptConfiguration(
             isLoading != other.isLoading ||
             showsEmptyState != other.showsEmptyState ||
             workingHandsOffToCopy != other.workingHandsOffToCopy ||
+            canRewindChat != other.canRewindChat ||
             hasPendingRequests != other.hasPendingRequests ||
             showsMoveToBackground != other.showsMoveToBackground ||
             actionableRunErrorID != other.actionableRunErrorID ||

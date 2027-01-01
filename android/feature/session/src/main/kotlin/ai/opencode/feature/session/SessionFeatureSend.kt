@@ -215,9 +215,10 @@ internal fun SessionFeature.reduceSending(state: State, action: Action): Reduced
         is Action.RevertToHereTapped -> {
             val session = state.session
             if (state.isRunning || state.isUndoingLastMessage || session == null) return Reduced(state)
+            if (action.messagesOnly && !state.canRewindChat) return Reduced(state)
             val restored = state.restoredPrompt(action.messageID, uuid) ?: return Reduced(state)
             haptics.play(Haptic.confirm)
-            return stageRevert(action.messageID, session.id, restored, state)
+            return stageRevert(action.messageID, session.id, restored, state, messagesOnly = action.messagesOnly)
         }
 
         is Action.MessageReverted -> {

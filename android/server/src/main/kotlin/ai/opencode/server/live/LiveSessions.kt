@@ -143,6 +143,7 @@ internal suspend fun requestGetSession(server: OpenCodeServer, sessionID: String
 @Serializable private data class ArchiveBody(val archived: Boolean)
 @Serializable private data class IdleBody(val idle: Long)
 @Serializable private data class MessageIDBody(val messageID: String)
+@Serializable private data class ChatRevertBody(val messageID: String, val files: Boolean)
 @Serializable private data class CreateBody(val id: String? = null, val location: Location) {
     @Serializable data class Location(val directory: String)
 }
@@ -207,6 +208,12 @@ internal suspend fun requestStageRevert(server: OpenCodeServer, sessionID: Strin
     // Staging the same boundary again restores the same snapshot, but a repeat behind a newer
     // one would move it: sent again only if it never left.
     perform("/api/session/$sessionID/revert/stage", method = "POST", body = encodedBody(MessageIDBody(messageID)), server = server)
+}
+
+/** A chat arrow must never roll back edits in the project's working tree. */
+internal suspend fun requestStageChatRevert(server: OpenCodeServer, sessionID: String, messageID: String) {
+    val body = encodedBody(ChatRevertBody(messageID, files = false))
+    perform("/api/session/$sessionID/revert/stage", method = "POST", body = body, server = server)
 }
 
 internal suspend fun requestClearRevert(server: OpenCodeServer, sessionID: String) {

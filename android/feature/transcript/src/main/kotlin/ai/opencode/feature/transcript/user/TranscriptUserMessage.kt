@@ -59,6 +59,10 @@ data class TranscriptUserMessage(
      */
     val isFromAgent: Boolean get() = voiceDelegation != null || source != null
 
+    val canRewind: Boolean
+        get() = pending == null && !isFromAgent && canRestoreToComposer &&
+            images.none { it.data.isEmpty() && it.mediaHash == null }
+
     /**
      * Whether every attachment on this message can be restored to the composer without losing
      * inline binary files whose bytes aren't retained.
