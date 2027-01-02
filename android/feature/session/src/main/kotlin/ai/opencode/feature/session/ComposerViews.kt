@@ -14,7 +14,6 @@ import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.RollingNumber
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.openCodeTapTarget
-import ai.opencode.feature.composer.ComposerTextInputTunables
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
@@ -123,24 +122,24 @@ enum class ComposerTextStyle(val rawValue: String) {
  * Panel isn't ported. Visual sizes are separate from hit targets, which stay at least 48 dp.
  */
 object ComposerTunables {
-    const val barHeight = 54f
+    const val barHeight = 50f
     const val cornerRadius = ai.opencode.feature.voice.ComposerMetrics.cornerRadius
     val textStyle = ComposerTextStyle.body
 
-    const val horizontalMargin = 26f
+    const val horizontalMargin = 14f
 
     /**
      * With the keyboard up the composer widens to leave room for the model picker.
      */
-    const val keyboardHorizontalMargin = 14f
+    const val keyboardHorizontalMargin = 10f
     const val bottomGap = 0f
     const val keyboardGap = 8f
     const val innerHorizontal = 6f
-    const val innerVertical = 5f
+    const val innerVertical = 3f
     const val textLeading = 52f
     const val expandedTextLeading = 11f
-    const val expandedTopInset = 16f
-    const val expandedRowGap = 12f
+    const val expandedTopInset = 12f
+    const val expandedRowGap = 8f
     const val pillGap = 10f
     /** New Plus Menu: the attachment tiles sit this far from the surface's top and leading edges. */
     const val attachmentInset = 19f
@@ -163,7 +162,7 @@ object ComposerTunables {
     /** Stop and Call's visible face; their targets stay 48. */
     const val faceDiameter = 40f
     const val trailingGap = 11f
-    const val trailingSpacing = 4f
+    const val trailingSpacing = 0f
     const val leadingSpacing = 9f
     const val swipeUpDistance = 18f
     const val swipeUpVelocity = 260f
@@ -267,7 +266,7 @@ fun ComposerLayout(
         val controls = px(ComposerLayoutMetrics.configuredRowHeight)
         val inlinePad = px(ComposerLayoutMetrics.inlinePad(ComposerLayoutMetrics.configuredRowHeight, inline))
         // The field's lines, without the top inset it adds itself as the row opens.
-        val topInset = ComposerTextInputTunables.expandedTopInset.toPx()
+        val topInset = px(ComposerTunables.expandedTopInset)
         // Short of room, the field takes what the row leaves it, down to one line.
         val inputMax = if (!constraints.hasBoundedHeight) {
             Constraints.Infinity
@@ -466,7 +465,7 @@ sealed interface ComposerTrailingControl {
     @Composable
     fun foreground(): Color = when (this) {
         Mic -> OpenCodeTheme.colors.secondaryText
-        is Send -> if (enabled) OpenCodeTheme.colors.sendButtonForeground else OpenCodeTheme.colors.secondaryText
+        is Send -> if (enabled) OpenCodeTheme.colors.sendButtonForeground else OpenCodeTheme.colors.strongText
         Stop, Call -> OpenCodeTheme.colors.canvas
     }
 
