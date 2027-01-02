@@ -283,7 +283,10 @@ data class ThemeDefinition(
     val light: ThemeVariant,
     val dark: ThemeVariant,
 ) {
-    fun variant(isDark: Boolean): ThemeVariant = if (isDark) dark else light
+    private val blackCanvas = ThemeRGBA(0.0, 0.0, 0.0)
+    private val darkVariant = dark.copy(canvas = blackCanvas, canvasWeak = blackCanvas, swatchCanvas = blackCanvas)
+
+    fun variant(isDark: Boolean): ThemeVariant = if (isDark) darkVariant else light
 }
 
 /**

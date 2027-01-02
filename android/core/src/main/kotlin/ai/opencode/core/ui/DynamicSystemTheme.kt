@@ -21,7 +21,12 @@ object DynamicSystemTheme {
     /** The wallpaper's Material colour scheme. */
     fun colorScheme(context: Context, isDark: Boolean): ColorScheme {
         if (isDark) {
-            return dynamicDarkColorScheme(context)
+            return dynamicDarkColorScheme(context).copy(
+                background = Color.Black,
+                surface = Color.Black,
+                surfaceDim = Color.Black,
+                surfaceContainerLowest = Color.Black,
+            )
         }
         return dynamicLightColorScheme(context)
     }
@@ -89,7 +94,7 @@ object DynamicSystemTheme {
             strongBorders = strongBorders || highContrast,
             variant = variant(scheme, fixed),
             canvas = scheme.surface,
-            groupedCanvas = scheme.surfaceContainer,
+            groupedCanvas = if (isDark) Color.Black else scheme.surfaceContainer,
             groupedCard = scheme.surfaceBright,
             codeBand = scheme.surfaceContainerLow,
             userBubble = scheme.surfaceContainerHigh,

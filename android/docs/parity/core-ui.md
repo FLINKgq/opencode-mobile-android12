@@ -20,7 +20,8 @@ the OpenCode desktop design system (`packages/ui`, theme `oc-2`), not iOS's SF /
   footnote 13, headline 16 medium, titles medium with tight tracking), all in sp.
 - Colour: `AppTheme.OpenCode` is `BrandPalette` (desktop v2 neutrals, monochrome contrast
   accent, blue links; five light values darkened just enough for WCAG AA) and is the default
-  theme. Curated themes keep their palettes; System is Material You. For curated themes
+  theme. In dark mode, screen backgrounds are pure black across curated themes and System.
+  System keeps Material You colours for controls and raised surfaces. For curated themes
   `surfaceContainerLow`/`surfaceContainer` are the desktop floating surface (canvas in light;
   in dark the code band lifted a third of the way to the user bubble, `darkFloatingFill`, about
   `#222222` in `BrandPalette`) and `surfaceTint` is transparent, so Material sheets, menus and

@@ -114,14 +114,14 @@ class ThemePaletteTests {
     @Test
     fun dynamicUIColorsResolveFromTraitCollectionAndRespectIncreaseContrast() {
         val systemDark = OpenCodeColors.resolve(AppTheme.System, isDark = true)
-        assertEquals(ThemePalette.system.dark.canvas.color, systemDark.canvas)
+        assertEquals(androidx.compose.ui.graphics.Color.Black, systemDark.canvas)
         assertEquals(ThemePalette.system.dark.userBubble.color, systemDark.userBubble)
 
         val tokyoDark = OpenCodeColors.resolve(AppTheme.TokyoNight, isDark = true, highContrast = false)
         val tokyoDarkHighContrast = OpenCodeColors.resolve(AppTheme.TokyoNight, isDark = true, highContrast = true)
 
         val variant = ThemePalette.tokyonight.dark
-        assertEquals(variant.canvas.color, tokyoDark.canvas)
+        assertEquals(androidx.compose.ui.graphics.Color.Black, tokyoDark.canvas)
         assertEquals(variant.userBubble.color, tokyoDark.userBubble)
         assertEquals(variant.surfaceStrong.color, tokyoDarkHighContrast.userBubble)
         assertEquals(variant.text.color, tokyoDark.text)
@@ -140,7 +140,7 @@ class ThemePaletteTests {
         assertNotEquals(systemDark, tokyoDark)
         assertNotEquals(tokyoDark, tokyoLight)
         assertNotEquals(tokyoDark, tokyoHighContrast)
-        assertEquals(ThemePalette.tokyonight.dark.canvas.color, tokyoDark.first)
+        assertEquals(androidx.compose.ui.graphics.Color.Black, tokyoDark.first)
         assertEquals(ThemePalette.tokyonight.dark.userBubble.color, tokyoDark.second)
         assertEquals(ThemePalette.tokyonight.dark.surfaceStrong.color, tokyoHighContrast.second)
         assertEquals(ThemePalette.tokyonight.light.canvasWeak.color, tokyoLight.first)
