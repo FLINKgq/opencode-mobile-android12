@@ -233,22 +233,29 @@ class TranscriptAgentMessageReveal {
  */
 @Composable
 fun AgentMessageRevealClock(arrival: Double?, content: @Composable (AgentMessageReveal.Frame) -> Unit) {
-    val reduceMotion = rememberReduceMotion()
-    val scale = AgentMessageReveal.timeScale
-    fun sample(now: Double): AgentMessageReveal.Frame {
-        val start = arrival ?: return AgentMessageReveal.Frame.rest
-        if (now >= start + AgentMessageReveal.duration * scale) return AgentMessageReveal.Frame.rest
-        return AgentMessageReveal.frame((now - start) / scale, reduceMotion)
-    }
-    var frame by remember(arrival, reduceMotion) { mutableStateOf(sample(AgentMessageReveal.now())) }
-    LaunchedEffect(arrival, reduceMotion) {
-        val start = arrival ?: return@LaunchedEffect
-        val ends = start + AgentMessageReveal.duration * scale
-        while (true) {
-            val now = withFrameNanos { it / 1e9 }
-            frame = sample(now)
-            if (now >= ends) break
-        }
+    val now = if (arrival != null) AgentMessageReveal.now() else 0.0
+    val frame = if (arrival != null && now < arrival + AgentMessageReveal.duration * AgentMessageReveal.timeScale) {
+        rememberAgentRevealFrame(arrival, now)
+    } else {
+        AgentMessageReveal.Frame.rest
     }
     content(frame)
+}
+
+@Composable
+private fun rememberAgentRevealFrame(arrival: Double, now: Double): AgentMessageReveal.Frame {
+    val reduceMotion = rememberReduceMotion()
+    val scale = AgentMessageReveal.timeScale
+    var frame by remember(arrival, reduceMotion) {
+        mutableStateOf(AgentMessageReveal.frame((now - arrival) / scale, reduceMotion))
+    }
+    LaunchedEffect(arrival, reduceMotion) {
+        val ends = arrival + AgentMessageReveal.duration * scale
+        while (true) {
+            val frameTime = withFrameNanos { it / 1e9 }
+            frame = AgentMessageReveal.frame((frameTime - arrival) / scale, reduceMotion)
+            if (frameTime >= ends) break
+        }
+    }
+    return frame
 }
