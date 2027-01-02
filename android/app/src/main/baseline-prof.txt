@@ -35,6 +35,8 @@ Lai/opencode/feature/transcript/rows/TranscriptEntryViewKt**;
 HPLai/opencode/feature/transcript/rows/TranscriptEntryViewKt**;->**(**)**
 Lai/opencode/feature/transcript/user/TranscriptMessageRowKt**;
 HPLai/opencode/feature/transcript/user/TranscriptMessageRowKt**;->**(**)**
+Lai/opencode/feature/transcript/user/AgentMessageRevealKt**;
+HPLai/opencode/feature/transcript/user/AgentMessageRevealKt**;->**(**)**
 Lai/opencode/feature/transcript/markdown/ui/MarkdownBlocksViewKt**;
 HPLai/opencode/feature/transcript/markdown/ui/MarkdownBlocksViewKt**;->**(**)**
 Lai/opencode/feature/transcript/markdown/ui/MarkdownBlockViewKt**;
@@ -45,6 +47,8 @@ Lai/opencode/feature/session/SessionViewComposerKt**;
 HPLai/opencode/feature/session/SessionViewComposerKt**;->**(**)**
 Lai/opencode/feature/session/SessionViewComposerControlsKt**;
 HPLai/opencode/feature/session/SessionViewComposerControlsKt**;->**(**)**
+Lai/opencode/feature/session/ComposerViewsKt**;
+HPLai/opencode/feature/session/ComposerViewsKt**;->**(**)**
 Lai/opencode/feature/composer/ComposerViewKt**;
 HPLai/opencode/feature/composer/ComposerViewKt**;->**(**)**
 Lai/opencode/feature/composer/ComposerTextInputKt**;
